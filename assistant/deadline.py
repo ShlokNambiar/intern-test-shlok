@@ -1,0 +1,36 @@
+"""The 'beyond Q&A' idea: proactive access-deadline awareness (guide §5).
+
+Why this one: 'when does my access end / can I still extend?' is the one question where
+a language model is most likely to get the date arithmetic wrong, and the cost of a miss
+is the highest (§5: extensions cannot be granted after access has ended). So it is plain
+date arithmetic in code, not model output, and it speaks up unprompted when time is short.
+"""
+from datetime import date, timedelta
+
+ACCESS_WEEKS = 12      # §5
+EXTENSION_WEEKS = 4    # §5, one extension only
+NUDGE_DAYS = 14        # our product choice, not from the guide
+
+
+def access_status(enrolled: date, today: date | None = None, extension_used: bool = False) -> dict:
+    today = today or date.today()
+    base_end = enrolled + timedelta(weeks=ACCESS_WEEKS)
+    end = base_end + timedelta(weeks=EXTENSION_WEEKS) if extension_used else base_end
+    days_left = (end - today).days
+    can_extend = (not extension_used) and today <= base_end
+    return {"access_ends": end, "days_left": days_left, "can_extend": can_extend,
+            "extension_used": extension_used, "ended": days_left < 0}
+
+
+def message(enrolled: date, today: date | None = None, extension_used: bool = False) -> str:
+    s = access_status(enrolled, today, extension_used)
+    end = s["access_ends"].strftime("%d %b %Y")
+    if s["ended"]:
+        return (f"Your access ended on {end}. Extensions cannot be granted after access has ended (§5).")
+    line = f"Your access ends on {end} ({s['days_left']} days left) (§5)."
+    if s["can_extend"] and s["days_left"] <= NUDGE_DAYS:
+        line += (" Heads up: you can request one 4-week extension through the Help button on the "
+                 "course page, but only before your access ends (§5).")
+    elif s["can_extend"]:
+        line += " You can request one 4-week extension through the Help button before then (§5)."
+    return line
