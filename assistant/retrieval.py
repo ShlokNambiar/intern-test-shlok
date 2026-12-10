@@ -3,7 +3,8 @@
 No model needed. Deliberately conservative: when unsure it declines, because a wrong
 answer about a deadline or certificate is worse than no answer.
 """
-import re
+import math, re
+from collections import Counter
 from dataclasses import dataclass, field
 from .guide import sentence_units
 
@@ -76,12 +77,14 @@ def answer(question: str, min_score: float = 1.5) -> Answer:
 
     oos = [t for t, pat in OUT_OF_SCOPE.items() if re.search(pat, q.lower())]
     qt = expand(q)
+    units = sentence_units()
+    df = Counter(w for _, sent in units for w in set(tokens(sent)))
     scored = []
-    for sec, sent in sentence_units():
+    for sec, sent in units:
         st = set(tokens(sent))
         overlap = qt & st
-        # weight: matches on longer (more specific) words count more
-        score = sum(1.0 + 0.1 * len(w) for w in overlap)
+        # IDF weight: words that appear in few sentences are the informative ones
+        score = sum(math.log(1 + len(units) / df[w]) for w in overlap)
         scored.append((score, sec, sent))
     scored.sort(key=lambda x: -x[0])
     best = scored[0][0]

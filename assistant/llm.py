@@ -36,11 +36,17 @@ def load_env(path=".env"):
 def _post(payload: dict, key: str) -> dict:
     req = urllib.request.Request(API_URL, data=json.dumps(payload).encode(), method="POST",
         headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"API error {e.code}: {e.read().decode()[:200]}") from None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 529) and attempt < 2:
+                continue
+            raise RuntimeError(f"API error {e.code}: {e.read().decode()[:200]}") from None
+        except (TimeoutError, urllib.error.URLError):
+            if attempt == 2:
+                raise RuntimeError("API timed out after 3 tries") from None
 
 
 def guard(raw: str) -> Answer:
