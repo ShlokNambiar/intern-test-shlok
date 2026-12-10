@@ -41,7 +41,6 @@ the privacy policy, and don't log message bodies. Consider injecting the mail cl
 without real network calls.
 
 **7. Whole file (low).** No tests, type hints or docstrings. Even two tests (an injection attempt, and a
-failed `notify` call) would have caught items 2 and 3. Also unused import risk: `requests` is imported at
-module level on line 1, so any importer needs it installed.
+failed `notify` call) would have caught items 2 and 3.
 
 *What's good:* the intent is clear and the functions are short. Fix 1–3 before merging; the rest can be follow-ups.
