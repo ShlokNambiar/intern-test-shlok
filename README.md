@@ -19,7 +19,7 @@ Two answer engines, same interface:
 Python 3.10+, **no dependencies** (stdlib only).
 
 ```bash
-git clone <this repo> && cd intern-test-<name>
+git clone https://github.com/ShlokNambiar/intern-test-shlok && cd intern-test-shlok
 cp .env.example .env            # then put your key in: ANTHROPIC_API_KEY=...
 python -m assistant "What score do I need to pass a quiz?"
 python -m assistant                       # interactive command line
@@ -34,7 +34,7 @@ python -m assistant.qlog                  # what could the guide not answer yet?
 enrolment date: a big "days of access left" number and 16 week-blocks, 12 for access and 4 hatched for the optional
 extension, with a Today marker; green normally, amber with a nudge in the last 14 days, grey once access has ended); the **conversation**, where each answer is badged "From the guide" or "Not in the
 guide" and carries a clickable source tag; and the **guide itself** on the right, where the cited section lights
-up so the learner can check the answer against the text. Works down to phone width.
+up so the learner can check the answer against the text. The layout adapts to narrow screens (checked down to about 500 px in Chrome only).
 
 **Question log.** Every question is appended to `logs/questions.jsonl` (git-ignored; no identity stored).
 `python -m assistant.qlog` lists the declines, which are the guide's gaps. Example from my own testing:
@@ -80,4 +80,4 @@ The 14-day threshold is my product choice, not from the guide.
 ## Assumptions
 - Enrolment date is supplied by the caller; a real deployment would read it from the LMS.
 - "12 weeks" = 84 days; the last day of access is still inside the window for requesting an extension.
-- No personal data is used or stored. Questions are not logged in this prototype (BUSINESS.md says they should be).
+- No personal data is used. Questions are logged locally to `logs/questions.jsonl` (git-ignored, no identity attached); a real deployment would need consent, retention rules and a check that learners don't type personal details into the box.

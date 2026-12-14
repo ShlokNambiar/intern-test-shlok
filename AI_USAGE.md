@@ -58,7 +58,6 @@ not good enough. I say this plainly because I know the brief asks me to explain 
   section hidden below the fold, and a stray scrollbar.
 - In my 15 awkward questions the model answered "Is it available in Hindi?" with "No". The guide only says the
   course is taught in English, so "No" is a small inference beyond the text. I left it and note it here.
-- An earlier draft of this very note credited me with decisions I had not made. I had it corrected.
 
 ## What I wrote or changed by hand
 
