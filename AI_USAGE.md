@@ -4,6 +4,8 @@
 The assistant itself calls `claude-haiku-5-5` through the Anthropic API. I did not write the code line by line.
 My part was directing the work, deciding scope, running and judging the result, and rejecting what was
 not good enough. I say this plainly because I know the brief asks me to explain my own code.
+I also went well past the 90 minutes: the core is `llm.py` and `deadline.py` (plus the evaluation and the four
+documents); the web page, feedback button and hardening were added afterwards.
 
 ## How we approached it
 
@@ -37,15 +39,36 @@ not good enough. I say this plainly because I know the brief asks me to explain 
 
 ## The prompts that mattered most
 
-1. *"Use the Anthropic API we have."* Said when Claude Code was heading towards a stub model. It made the real
-   model the main engine, so the numbers in this repo are measured, not hypothetical.
-2. *"OK, these, and UI?"* My answer after Claude Code listed what could improve the project and recommended
-   against piling on features (the brief says one well-reasoned idea beats several half-built ones). I picked a
-   harder evaluation, the question log and a web page, and nothing else.
-3. Asking for a **separate, unbiased review of the codebase** from a fresh agent with no memory or context of the
-   project, to find flaws and help us make it better. It got only the brief and the repo. Its findings, which I
-   verified before fixing (see below), changed the code. We repeated it after each round of fixes (three
-   reviews in all) to measure the improvement.
+These are my own words (lightly tidied), and what each one changed.
+
+1. **The architecture.** After we read the brief, I told Claude Code the shape I wanted: *input → AI → ground truth
+   retrieved → AI ingests the knowledge → outputs the answer*, since the brief gave us creative control over the
+   agent. That is the pipeline above, and it is why the guide is the single source of truth.
+2. ***"Use the Anthropic API we have."*** Said when it was heading towards a stub model. It made the real model
+   the main engine, so the numbers in this repo are measured, not hypothetical.
+3. ***"What else can we do to make this even better?"*** then ***"OK, these, and UI?"*** Claude Code recommended
+   strengthening the core and skipping extra features. I picked a harder evaluation, the question log and a web
+   page, and nothing else. Later I added: ***"keep in mind to not over-engineer anything"***, and used it to
+   filter every suggestion after that.
+4. ***"What does this solve though?"*** about the thumbs up/down button it proposed. It explained that the button
+   makes mistakes visible but does not make answers more accurate. Only then did I decide to add it, because the
+   business note depends on being able to see wrong answers.
+5. ***"Let's not fake the commit history."*** The history shows the work in a few bursts, which looks staged.
+   I said not to rewrite or restage it, so the repo shows what really happened.
+6. Asking for a **separate, unbiased review of the codebase** from a fresh agent with no memory of the project,
+   to find flaws and help us improve it, and repeating it after fixes. Its findings, which I verified before
+   fixing (see below), changed the code.
+
+## Where I overrode or redirected the AI
+
+- **Stub vs real model.** Claude Code started building against a stub because no key was set. I redirected it to
+  the real API and chose which of my keys to use.
+- **The deadline feature.** I first said to remove it ("they haven't asked for something like that"), then, after
+  the reasoning above, said to keep it and make it clearer. The AI explained the trade-off; the decision was mine.
+- **Scope.** Claude Code listed many possible improvements; I kept a short list and rejected the rest as
+  over-engineering. When it proposed a launch plan, a value estimate and the feedback button, I questioned each
+  one before accepting it.
+- **Honesty over polish.** I asked for the documents to describe what actually happened, including the limits.
 
 ## How I checked its work
 
@@ -55,9 +78,9 @@ not good enough. I say this plainly because I know the brief asks me to explain 
   fake API, the date maths, the web handler, the log.
 - Cloned the repo into a fresh folder with no `.env` and ran the README commands as a reviewer would.
 - Screenshots of the UI in Chrome in four states (no date, normal, amber, ended).
-- **Independent reviews.** A separate agent with no context cloned the repo fresh, wrote its own 25+ attack
-  questions, ran the tests and evaluation, and checked the code and the documents for false claims. We ran it
-  three times: once to find problems, then again after each round of fixes to measure the improvement.
+- **Independent reviews.** Separate agents with no context cloned the repo fresh, wrote their own attack
+  questions, ran the tests and evaluation, and checked the code and the documents for false claims. We re-ran
+  them after fixes to see what changed.
 - Asked 15 awkward questions by hand ("can I pause?", "is it in Hindi?", "what if I fail the project twice?").
 
 ## What the AI got wrong, and how it was noticed
@@ -75,16 +98,14 @@ not good enough. I say this plainly because I know the brief asks me to explain 
 - In my 15 awkward questions the model answered "Is it available in Hindi?" with "No". The guide only says the
   course is taught in English, so "No" is a small inference beyond the text. I left it and note it here.
 
-- **Three independent reviews (fresh agents, no context) found problems the AI and I had missed.** Each one I
-  reproduced before fixing. Round 1: a string `"false"` passed the guard as `covered`; quoted keys in `.env` kept
-  their quotes; an API outage counted as a *pass* in my own evaluation; a silent fallback to the weaker keyword
-  engine; other websites could call the local API; tests wrote into the real log; and the model sent learners to the
-  Help button about fees. Round 2: the chat could not use the enrolment date; some server edge cases; and mistakes
-  in my own README (a claim about prompt-injection tests that was false, and a stale token figure). Round 3: a
-  learner could forge a "system context" line in their question and the model believed it; the command line was not
-  wired to the deadline facts; and the extension had no control. All fixed and tested. Left as documented limits:
-  the model's small inferences beyond the text (for example "Is it available in Hindi?" gets "No" in every probe,
-  even though the prompt forbids it) and the guard checking form, not truth.
+- **The independent reviews found problems the AI and I had missed.** Each one I reproduced before fixing. A string
+  `"false"` passed the guard as `covered`; quoted keys in `.env` kept their quotes; an API outage counted as a
+  *pass* in my own evaluation; a silent fallback to the weaker keyword engine; other websites could call the
+  local API; tests wrote into the real log; the model sent learners to the Help button about fees; the chat could
+  not use the enrolment date; a learner could forge a "system context" line in their question and the model
+  believed it; and some of my own README claims were false or stale. All fixed and tested. Left as documented
+  limits: the model's small inferences beyond the text (for example "Is it available in Hindi?" sometimes gets
+  "No", even though the prompt forbids it) and the guard checking form, not truth.
 
 ## What I wrote or changed by hand
 
@@ -94,7 +115,7 @@ I did not write the code line by line; Claude Code did. What I did myself:
   and decided which extras to add and which to leave out.
 - **Ran and judged the result.** I ran the app, looked at the UI and directed its redesign until the access
   window and the sources were clear, and checked the evaluation numbers.
-- **Made the call on the deadline feature.** I weighed removing it as over-engineering and decided to keep it.
+- **Made the calls above**: the real API, the deadline feature, the extras to add and the ones to leave out.
 - **Read through the documents** before submitting them, including this one.
 
 The logic lives in three small files, which I will walk through in the interview:

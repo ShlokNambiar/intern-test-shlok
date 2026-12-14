@@ -92,7 +92,7 @@ evidence of stability, not a guarantee. BUSINESS.md says what real sign-off need
 - The guard checks that a reply is well-formed JSON with a real cited section and `covered` exactly `true`. It
   cannot check that the answer text is *supported by* that section; the prompt and human review do that.
 - The model makes small inferences beyond the text, and a prompt rule against it does not stop that. For example
-  "Is it available in Hindi?" gets "No", where the guide only says the course is taught in English, and "marked by a
+  "Is it available in Hindi?" sometimes gets "No" (it varies between runs), where the guide only says the course is taught in English, and "marked by a
   mentor" gets read as "a person". The guard cannot catch this; it is why BUSINESS.md asks for human review.
 - Whether the extension was used comes from a tick-box, not from the learner's text; "I already used it" typed into
   the chat is not trusted for date arithmetic.
