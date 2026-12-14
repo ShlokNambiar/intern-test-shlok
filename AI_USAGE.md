@@ -20,7 +20,8 @@ not good enough. I say this plainly because I know the brief asks me to explain 
    - The model must reply in a fixed format (covered or not, answer, sections used) so the result can be checked.
    - A **guard in code** then checks that format: an answer with no citation, an invented section number, or a
      truncated reply is turned into a decline. The model is not trusted on its own, because a wrong deadline
-     is worse than no answer.
+     is worse than no answer. (The guard checks form and that the cited section exists, not that the text is
+     truly supported by it. The prompt and human review cover that.)
    - A second engine, an offline keyword retriever, exists so the project still runs with no key.
 2. **Use the real API.** An early version was heading towards a stub model because no key was set. We changed
    course to use the real Anthropic API, which made the model the main engine and let us actually measure it
@@ -34,6 +35,17 @@ not good enough. I say this plainly because I know the brief asks me to explain 
    tests. We considered dropping it as over-engineering, since the brief calls it optional, and kept it
    because it is the part of the project that is about the learner and not only the model.
 
+## The prompts that mattered most
+
+1. *"Use the Anthropic API we have."* Said when Claude Code was heading towards a stub model. It made the real
+   model the main engine, so the numbers in this repo are measured, not hypothetical.
+2. *"OK, these, and UI?"* My answer after Claude Code listed what could improve the project and recommended
+   against piling on features (the brief says one well-reasoned idea beats several half-built ones). I picked a
+   harder evaluation, the question log and a web page, and nothing else.
+3. *"Act like Manu, who will check this project. Spawn a subagent with no memory or context of this, and ask
+   it to check this project as if it was Manu from Kintric and find flaws."* A fresh reviewer agent got only the
+   brief and the repo. Its findings, which I verified before fixing (see below), changed the code.
+
 ## How I checked its work
 
 - Evaluation of 37 questions (11 must be declined), run **three times** against the model, because it has no
@@ -42,6 +54,8 @@ not good enough. I say this plainly because I know the brief asks me to explain 
   fake API, the date maths, the web handler, the log.
 - Cloned the repo into a fresh folder with no `.env` and ran the README commands as a reviewer would.
 - Screenshots of the UI in Chrome in four states (no date, normal, amber, ended).
+- **An independent review.** A separate agent with no context played the Kintric tech lead, cloned the repo
+  fresh, wrote its own 25+ attack questions and read the code and documents for false claims.
 - Asked 15 awkward questions by hand ("can I pause?", "is it in Hindi?", "what if I fail the project twice?").
 
 ## What the AI got wrong, and how it was noticed
@@ -58,6 +72,15 @@ not good enough. I say this plainly because I know the brief asks me to explain 
   section hidden below the fold, and a stray scrollbar.
 - In my 15 awkward questions the model answered "Is it available in Hindi?" with "No". The guide only says the
   course is taught in English, so "No" is a small inference beyond the text. I left it and note it here.
+
+- **The independent reviewer found real problems that the AI and I had missed.** I reproduced four of them
+  before fixing: a string `"false"` passed the guard as `covered`; the same string made the web page treat the
+  extension as used; quoted keys in `.env` kept their quotes; and an API outage counted as a pass on the
+  should-decline questions in my own evaluation. It also showed that the quiet fallback to the keyword
+  retriever (wrong on 7 of 37) was unsafe, that other websites could call the local API, that tests wrote into
+  the real question log, and that the model sent learners to the Help button about fees, which the guide does
+  not say. All of these are fixed and tested. Two things I left, and say so in the README: the model's small
+  inferences beyond the text, and the guard checking format rather than truth.
 
 ## What I wrote or changed by hand
 

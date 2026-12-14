@@ -12,6 +12,8 @@ from assistant import retrieval, llm
 
 def grade(case, ans):
     """-> (ok, kind, detail). kind in {ok, wrong_answer, needless_decline}"""
+    if case.get("decline") and case.get("partial_ok") and ans.covered and ans.not_covered:
+        return True, "ok", "partial answer that flags what the guide does not cover"
     if case.get("decline"):
         return (True, "ok", "declined") if not ans.covered else (False, "wrong_answer", f"answered a should-decline question: {ans.text}")
     if not ans.covered:
@@ -24,13 +26,16 @@ def grade(case, ans):
 
 
 def run_once(fn, cases, verbose):
-    res = {"ok": 0, "wrong_answer": 0, "needless_decline": 0}
+    res = {"ok": 0, "wrong_answer": 0, "needless_decline": 0, "error": 0}
     for c in cases:
         try:
             ans = fn(c["q"])
         except Exception as e:
             ans = retrieval.Answer(False, f"ERROR {e}", reason="api error")
-        ok, kind, why = grade(c, ans)
+        if ans.reason == "api error":          # never let an outage pass a should-decline case
+            ok, kind, why = False, "error", "API error (not graded as a decline)"
+        else:
+            ok, kind, why = grade(c, ans)
         res[kind] += 1
         if verbose or not ok:
             print(f"  {'PASS' if ok else 'FAIL'}  {c['q']}\n        -> {why}" + ("" if ok else f"\n        answer: {ans.text}  [{ans.reason}]"))
@@ -54,7 +59,7 @@ def main():
     print(f"\n{len(cases)} questions ({n_dec} should-decline, {len(cases)-n_dec} answerable)")
     print(f"{'run':>4} {'correct':>9} {'wrong answer':>13} {'needless decline':>17}")
     for i, r in enumerate(all_runs, 1):
-        print(f"{i:>4} {r['ok']:>5}/{len(cases):<3} {r['wrong_answer']:>13} {r['needless_decline']:>17}")
+        print(f"{i:>4} {r['ok']:>5}/{len(cases):<3} {r['wrong_answer']:>13} {r['needless_decline']:>17}" + (f"   errors: {r['error']}" if r["error"] else ""))
     sys.exit(0 if all(r["ok"] == len(cases) for r in all_runs) else 1)
 
 

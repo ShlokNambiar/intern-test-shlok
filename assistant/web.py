@@ -17,22 +17,23 @@ PAGE = Path(__file__).with_name("index.html")
 MAX_Q = 500
 
 
-def handle_ask(body: dict, mode: str = "auto") -> dict:
+def handle_ask(body: dict, mode: str = "auto", log: bool = True) -> dict:
     q = str(body.get("question", "")).strip()[:MAX_Q]
     if not q:
         return {"error": "Please type a question."}
-    ans = cli.ask(q, mode)
-    out = {"covered": ans.covered, "text": ans.text, "sections": ans.sections}
+    ans = cli.ask(q, mode, log=log)
+    out = {"covered": ans.covered, "text": ans.text, "sections": ans.sections, "engine": ans.engine,
+           "not_covered": ans.not_covered}
     enrolled = body.get("enrolled")
     if enrolled:
         try:
-            out["banner"] = deadline.message(date.fromisoformat(enrolled), extension_used=bool(body.get("extension_used")))
+            out["banner"] = deadline.message(date.fromisoformat(enrolled), extension_used=body.get("extension_used") is True)
         except ValueError:
             out["banner_error"] = "Enrolment date should look like 2026-09-20."
     return out
 
 
-def make_handler(mode):
+def make_handler(mode, log=True):
     class H(BaseHTTPRequestHandler):
         def _send(self, code, payload, ctype="application/json"):
             data = payload if isinstance(payload, bytes) else json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -58,13 +59,25 @@ def make_handler(mode):
             else:
                 self._send(404, {"error": "not found"})
 
+        def _local_only(self):
+            """Block other websites from driving this API from the learner's browser (CSRF/DNS rebinding)."""
+            ok_hosts = {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}
+            origin = self.headers.get("Origin")
+            return self.headers.get("Host") in ok_hosts and (origin is None or origin in {f"http://{h}" for h in ok_hosts})
+
         def do_POST(self):
             if self.path != "/api/ask":
                 return self._send(404, {"error": "not found"})
+            if not self._local_only():
+                return self._send(403, {"error": "forbidden"})
+            if "application/json" not in self.headers.get("Content-Type", ""):
+                return self._send(415, {"error": "send application/json"})
             try:
                 n = int(self.headers.get("Content-Length", 0))
                 body = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
-                self._send(200, handle_ask(body, mode))
+                if not isinstance(body, dict):
+                    return self._send(400, {"error": "body must be a JSON object"})
+                self._send(200, handle_ask(body, mode, log))
             except json.JSONDecodeError:
                 self._send(400, {"error": "bad JSON"})
             except Exception as e:  # never leak a stack trace or key to the browser

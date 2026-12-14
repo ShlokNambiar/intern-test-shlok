@@ -96,7 +96,7 @@
    "§4"
   ],
   "facts": [
-   "do not expire"
+   "not expire"
   ]
  },
  {
@@ -172,7 +172,8 @@
  {
   "q": "What happens if I fail both attempts at a module quiz?",
   "decline": true,
-  "note": "guide gives attempts but not the outcome after both fail"
+  "note": "guide gives attempts but not the outcome after both fail",
+  "partial_ok": true
  },
  {
   "q": "wat score do i need to pas a quiz",

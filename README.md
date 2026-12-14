@@ -7,10 +7,12 @@ Two answer engines, same interface:
 
 | Mode | How it works | Needs |
 |---|---|---|
-| `llm` (default when a key exists) | The whole guide (~350 words) goes in the prompt to Claude. Reply is JSON `{covered, answer, sections}`. A code-side **guard** declines anything uncited, citing a non-existent section, malformed, or truncated. | `ANTHROPIC_API_KEY` |
+| `llm` | The whole guide (~350 words) goes in the prompt to Claude. Reply is JSON `{covered, answer, sections}`. A code-side **guard** declines anything uncited, citing a non-existent section, malformed, or truncated. | `ANTHROPIC_API_KEY` |
 | `offline` | Keyword retriever over guide sentences (stemming, synonyms, IDF weighting) with an explicit out-of-scope list (price, refunds, credit, mentor names). | nothing |
 
-`auto` mode tries the model and falls back to offline if the API is unreachable.
+**`auto` (the default)** uses the model when a key is set. With no key it uses the offline retriever and
+says so, because it is less accurate. If a key is set but the API call fails, it says the assistant is
+temporarily unavailable and does **not** quietly fall back to the weaker engine.
 
 **Model used:** `claude-haiku-5-5` (override with `ASSISTANT_MODEL`).
 
@@ -33,11 +35,12 @@ python -m assistant.qlog                  # what could the guide not answer yet?
 **Web page.** One HTML file, no build step, localhost only. Three parts: an **access window** (enter your
 enrolment date: a big "days of access left" number and 16 week-blocks, 12 for access and 4 hatched for the optional
 extension, with a Today marker; green normally, amber with a nudge in the last 14 days, grey once access has ended); the **conversation**, where each answer is badged "From the guide" or "Not in the
-guide" and carries a clickable source tag; and the **guide itself** on the right, where the cited section lights
+guide" and carries a clickable source tag (a partly answerable question gets a "not covered by the guide" note; an
+offline-engine answer is labelled as less accurate); and the **guide itself** on the right, where the cited section lights
 up so the learner can check the answer against the text. The layout adapts to narrow screens (checked down to about 500 px in Chrome only).
 
 **Question log.** Every question is appended to `logs/questions.jsonl` (git-ignored; no identity stored).
-`python -m assistant.qlog` lists the declines, which are the guide's gaps. Example from my own testing:
+`python -m assistant.qlog` lists the declines and the partly answered questions, which are the guide's gaps. Example from my own testing:
 "what happens if I fail both attempts?" is declined because the *guide* is silent, so the fix is a line of guide
 text, not a better model.
 
@@ -46,7 +49,7 @@ text, not a better model.
 ```bash
 python tests/run_eval.py --mode llm --runs 3   # needs key; -v shows every question
 python tests/run_eval.py --mode offline        # no key
-python tests/test_units.py                     # guard, deadline maths, web handler, log (no network)
+python tests/test_units.py                     # guard, deadline maths, web server (origin checks), .env parser, log; no network
 ```
 
 `tests/eval_set.json`: **37 questions**: 26 answerable (expected section **and** key facts) and 11 that must be
@@ -65,9 +68,28 @@ Module 3?" with the Module 3 title, and "when will I get my certificate?" with t
 failure mode of keyword matching and why it is only a fallback. I stopped tuning it: more per-question
 tweaks would just fit my own test set.
 
+An API error during evaluation is reported as an error and never counted as a pass.
+
+*Two grader changes, made after an independent review changed the prompt, and disclosed so the score is not
+flattered:* (1) the "certificate expires" check now accepts "does not expire" as well as "do not expire" (a correct
+paraphrase had failed on exact wording); (2) one half-covered question ("what happens if I fail both quiz
+attempts?") accepts either a decline or a partial answer that clearly flags what the guide does not cover. Every
+price, refund, credit and name question still requires a decline. The 3-run result below is after these changes.
+
 **Limits of this evaluation.** I wrote the questions after reading the guide, so they are not independent of
 the system; 37 questions cannot show a 1-in-100 error rate; no fixed seed means the 3 identical runs are
 evidence of stability, not a guarantee. BUSINESS.md says what real sign-off needs (real tickets, human labels).
+
+## Known limits
+
+- The guard checks that a reply is well-formed JSON with a real cited section and `covered` exactly `true`. It
+  cannot check that the answer text is *supported by* that section; the prompt and human review do that.
+- The model sometimes makes a small inference beyond the text (e.g. "Is it available in Hindi?" answers "No",
+  where the guide only says the course is taught in English).
+- The chat does not know your enrolment date; the access window is a separate panel. There is no "extension
+  already used" control in the web page, although the code supports it.
+- The last day of access counts as inside the window (my assumption; the guide does not say).
+- Dates use the server's clock, not the learner's time zone. Localhost-only demo server, no authentication.
 
 ## Beyond Q&A: access-deadline awareness
 

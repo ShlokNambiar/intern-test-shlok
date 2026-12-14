@@ -1,4 +1,4 @@
-import argparse, sys
+import argparse, os, sys
 from datetime import date
 from . import retrieval, llm, deadline, qlog
 
@@ -8,12 +8,22 @@ def ask(question: str, mode: str, log: bool = True):
     if mode != "offline":
         try:
             engine, ans = "llm", llm.answer(question)
-        except Exception as e:  # network/API problem: fall back rather than guess
+        except Exception as e:
             if mode == "llm":
                 raise
-            print(f"[llm unavailable: {e}; using offline retriever]", file=sys.stderr)
+            if os.environ.get("ANTHROPIC_API_KEY"):
+                # A key is set but the call failed. The keyword fallback is less accurate (it answered
+                # 7 of 37 test questions wrongly), so do not quietly guess: say it is unavailable.
+                print(f"[llm failed: {e}]", file=sys.stderr)
+                engine, ans = "none", retrieval.Answer(
+                    False, "The assistant is temporarily unavailable. Please try again in a moment.",
+                    reason="llm unavailable")
+            else:
+                print("[no ANTHROPIC_API_KEY set: using the offline keyword retriever, which is less accurate]",
+                      file=sys.stderr)
     if ans is None:
         engine, ans = "offline", retrieval.answer(question)
+    ans.engine = engine
     if log:
         qlog.record(question, ans, engine)
     return ans
@@ -35,6 +45,8 @@ def main(argv=None):
     def one(q):
         r = ask(q, a.mode)
         print(r.text)
+        if r.not_covered:
+            print(f"Not covered by the guide: {r.not_covered}")
     if a.question:
         one(" ".join(a.question))
     else:

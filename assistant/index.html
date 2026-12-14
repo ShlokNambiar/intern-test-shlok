@@ -69,6 +69,7 @@ input[type=date]{font:13px var(--sans);color:var(--ink);background:#fff;border:1
 .badge.ok{background:var(--green2);color:var(--green)}
 .badge.no{background:var(--amber2);color:var(--amber)}
 .ans{font:18px/1.55 var(--serif);margin:0}
+.gap{font:13px/1.45 var(--sans);color:var(--amber);margin:8px 0 0}
 .cites{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap;font:12px var(--sans);color:var(--mute)}
 .cite{all:unset;cursor:pointer;font:600 12px var(--sans);color:var(--green);border:1px solid var(--green);border-radius:2px;padding:3px 9px}
 .cite:hover,.cite:focus-visible{background:var(--green);color:#fff}
@@ -228,6 +229,8 @@ async function ask(q){
     if(d.error){body.append(el("p","ans",d.error));return}
     body.append(el("span","badge "+(d.covered?"ok":"no"),d.covered?"From the guide":"Not in the guide"));
     body.append(el("p","ans",d.text.replace(/\s*\((§\d+(,\s*§\d+)*)\)\s*$/,"")));
+    if(d.not_covered)body.append(el("p","gap","Not covered by the guide: "+d.not_covered));
+    if(d.engine==="offline")body.append(el("p","gap","Offline mode: simple keyword matching, less accurate. Check the cited section."));
     if(d.sections.length){
       const c=el("div","cites");c.append("Source:");
       d.sections.forEach(s=>{const b=el("button","cite",s+(GUIDE[s]?" · "+GUIDE[s].title:""));b.type="button";b.onclick=()=>highlight([s]);c.append(b)});

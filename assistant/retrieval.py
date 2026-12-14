@@ -64,6 +64,8 @@ class Answer:
     text: str
     sections: list[str] = field(default_factory=list)
     reason: str = ""
+    engine: str = ""
+    not_covered: str = ""   # part of a mixed question the guide cannot answer
 
 
 DECLINE = ("I can't find that in the course guide, so I won't guess. "
