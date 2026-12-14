@@ -25,10 +25,14 @@ Anthropic API. I gave it the exercise PDF and directed, reviewed, and decided.
 - The first draft of the model-based eval hung on a timeout and crashed the whole run; I made API errors count as a failed case
   and added retries.
 
-- Second round (UI, bigger eval, logging): the browser extension was not connected, so the **web page was never
-  checked visually**. I only syntax-checked its JavaScript and tested the API with curl and unit tests. Say so
-  rather than claim it looks right. The expanded eval also exposed that the offline fallback gives confident
-  wrong answers (7 of 37); I reported that instead of tuning it.
+- Second round (UI, bigger eval, logging): my first UI was a plain chat box; I called it done after only
+  syntax-checking its JavaScript and curl-testing the API, because the browser extension was not connected.
+  You called it "dumb and ugly", and it was: the best features (deadline, sources) were hidden. I redesigned it
+  and this time checked it with headless-Chrome screenshots, which caught real bugs I would not have seen
+  otherwise: tick labels overlapping text, the highlighted guide section sitting below the fold, a stray
+  horizontal scrollbar, and mobile overflow (the last turned out to be a headless-Chrome minimum-width artifact,
+  so I re-tested at 500px). I have not tested on a real phone or other browsers. The expanded eval also exposed that the offline fallback gives
+  confident wrong answers (7 of 37); I reported that instead of tuning it.
 
 **What I wrote or changed by hand.** *[Shlok: fill this in before submitting. Be specific, e.g. which
 decisions you made: the 14-day nudge threshold, decline-over-guess policy, the business-note numbers and
