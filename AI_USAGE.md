@@ -39,25 +39,23 @@ documents); the web page, feedback button and hardening were added afterwards.
 
 ## The prompts that mattered most
 
-These are my own words (lightly tidied), and what each one changed.
+The directions I gave Claude Code that shaped the project, in my own words, and what each one changed.
 
-1. **The architecture.** After we read the brief, I told Claude Code the shape I wanted: *input → AI → ground truth
-   retrieved → AI ingests the knowledge → outputs the answer*, since the brief gave us creative control over the
-   agent. That is the pipeline above, and it is why the guide is the single source of truth.
-2. ***"Use the Anthropic API we have."*** Said when it was heading towards a stub model. It made the real model
-   the main engine, so the numbers in this repo are measured, not hypothetical.
-3. ***"What else can we do to make this even better?"*** then ***"OK, these, and UI?"*** Claude Code recommended
-   strengthening the core and skipping extra features. I picked a harder evaluation, the question log and a web
-   page, and nothing else. Later I added: ***"keep in mind to not over-engineer anything"***, and used it to
-   filter every suggestion after that.
-4. ***"What does this solve though?"*** about the thumbs up/down button it proposed. It explained that the button
-   makes mistakes visible but does not make answers more accurate. Only then did I decide to add it, because the
-   business note depends on being able to see wrong answers.
-5. ***"Let's not fake the commit history."*** The history shows the work in a few bursts, which looks staged.
-   I said not to rewrite or restage it, so the repo shows what really happened.
-6. Asking for a **separate, unbiased review of the codebase** from a fresh agent with no memory of the project,
-   to find flaws and help us improve it, and repeating it after fixes. Its findings, which I verified before
-   fixing (see below), changed the code.
+1. **Design the pipeline before writing code.** Once I had read the brief and saw we had creative control over the
+   agent, I laid out the flow I wanted: *question in → AI → the guide supplied as ground truth → the AI reads it
+   and answers → a check on the output*. That is the pipeline above, and it is why the guide is the single source
+   of truth and why every answer has to cite it.
+2. **Use the real Anthropic API.** When it was building against a stub model, I told it to use the API we have
+   instead. That made the real model the main engine, so every number in this repo is measured, not hypothetical.
+3. **Strengthen what exists; don't add features.** I asked what would make the project better, and chose a harder
+   evaluation, a log of questions the guide could not answer, and a web page that shows the source next to each
+   answer. I told it not to over-engineer, and held every later suggestion to that.
+4. **Show me what a feature solves before building it.** When it proposed a thumbs up/down button, I asked what
+   problem it solved. The answer was that it makes wrong answers visible to the team without making answers more
+   accurate. I added it because the business note depends on catching wrong answers.
+5. **Get an independent opinion.** I asked for a separate review of the codebase by a fresh agent with no memory
+   of the project, whose job was to find flaws, and then had the fixes re-checked. I verified each finding
+   before fixing it, and the real ones changed the code (see below).
 
 ## Where I overrode or redirected the AI
 
