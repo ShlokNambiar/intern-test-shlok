@@ -46,5 +46,32 @@ class DeadlineTests(unittest.TestCase):
         self.assertEqual(deadline.access_status(date(2026, 9, 20), date(2026, 10, 1), True)["access_ends"], date(2027, 1, 10))
 
 
+class WebTests(unittest.TestCase):
+    def test_empty_question_is_an_error(self):
+        from assistant import web
+        self.assertIn("error", web.handle_ask({"question": "  "}, "offline"))
+
+    def test_bad_date_does_not_break_the_answer(self):
+        from assistant import web
+        out = web.handle_ask({"question": "when are office hours", "enrolled": "nope"}, "offline")
+        self.assertIn("banner_error", out); self.assertTrue(out["covered"])
+
+    def test_long_question_is_truncated(self):
+        from assistant import web
+        self.assertTrue(web.handle_ask({"question": "office hours " * 500}, "offline")["text"])
+
+
+class LogTests(unittest.TestCase):
+    def test_report_lists_declines(self):
+        import tempfile
+        from pathlib import Path
+        from assistant import qlog, retrieval
+        p = Path(tempfile.mkdtemp()) / "q.jsonl"
+        qlog.record("how much does it cost", retrieval.answer("how much does it cost"), "offline", p)
+        qlog.record("when are office hours", retrieval.answer("when are office hours"), "offline", p)
+        r = qlog.report(p)
+        self.assertIn("2 questions, 1 declined", r); self.assertIn("how much does it cost", r)
+
+
 if __name__ == "__main__":
     unittest.main()

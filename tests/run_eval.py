@@ -1,35 +1,62 @@
-"""Run the evaluation. Usage: python tests/run_eval.py [--mode offline|llm]"""
+"""Run the evaluation. Usage: python tests/run_eval.py [--mode offline|llm] [--runs N] [-v]
+
+Reports the two mistake types separately, because they cost different amounts:
+  wrong answer  = answered a question it should decline, or answered with the wrong section/facts
+  needless decline = declined a question the guide does cover
+"""
 import argparse, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from assistant import retrieval, llm
 
+
 def grade(case, ans):
+    """-> (ok, kind, detail). kind in {ok, wrong_answer, needless_decline}"""
     if case.get("decline"):
-        return (not ans.covered), "declined" if not ans.covered else f"ANSWERED a should-decline question: {ans.text}"
+        return (True, "ok", "declined") if not ans.covered else (False, "wrong_answer", f"answered a should-decline question: {ans.text}")
     if not ans.covered:
-        return False, "declined a covered question"
+        return False, "needless_decline", "declined a covered question"
     if not set(case["sections"]) <= set(ans.sections):
-        return False, f"cited {ans.sections}, expected {case['sections']}"
+        return False, "wrong_answer", f"cited {ans.sections}, expected {case['sections']}"
     low = ans.text.lower()
     missing = [f for f in case["facts"] if f.lower() not in low]
-    return (not missing), ("ok" if not missing else f"missing facts {missing}")
+    return (True, "ok", "ok") if not missing else (False, "wrong_answer", f"missing facts {missing}")
+
+
+def run_once(fn, cases, verbose):
+    res = {"ok": 0, "wrong_answer": 0, "needless_decline": 0}
+    for c in cases:
+        try:
+            ans = fn(c["q"])
+        except Exception as e:
+            ans = retrieval.Answer(False, f"ERROR {e}", reason="api error")
+        ok, kind, why = grade(c, ans)
+        res[kind] += 1
+        if verbose or not ok:
+            print(f"  {'PASS' if ok else 'FAIL'}  {c['q']}\n        -> {why}" + ("" if ok else f"\n        answer: {ans.text}  [{ans.reason}]"))
+    return res
+
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(); ap.add_argument("--mode", choices=["offline", "llm"], default="offline")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", choices=["offline", "llm"], default="offline")
+    ap.add_argument("--runs", type=int, default=1)
+    ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(); llm.load_env()
     cases = json.loads((Path(__file__).parent / "eval_set.json").read_text(encoding="utf-8"))
+    n_dec = sum(1 for c in cases if c.get("decline"))
     fn = retrieval.answer if a.mode == "offline" else llm.answer
-    passed = 0; dec_ok = dec_n = 0
-    for c in cases:
-        try: ans = fn(c["q"])
-        except Exception as e: ans = retrieval.Answer(False, f'ERROR {e}', reason='api error')
-        ok, why = grade(c, ans); passed += ok
-        if c.get("decline"): dec_n += 1; dec_ok += ok
-        print(f"{'PASS' if ok else 'FAIL'}  {c['q']}\n      -> {why}" + ("" if ok else f"\n      answer: {ans.text}  [{ans.reason}]"))
-    print(f"\n[{a.mode}] {passed}/{len(cases)} correct; declines {dec_ok}/{dec_n}")
-    sys.exit(0 if passed == len(cases) else 1)
+    all_runs = []
+    for i in range(a.runs):
+        print(f"[{a.mode}] run {i+1}/{a.runs}")
+        all_runs.append(run_once(fn, cases, a.verbose))
+    print(f"\n{len(cases)} questions ({n_dec} should-decline, {len(cases)-n_dec} answerable)")
+    print(f"{'run':>4} {'correct':>9} {'wrong answer':>13} {'needless decline':>17}")
+    for i, r in enumerate(all_runs, 1):
+        print(f"{i:>4} {r['ok']:>5}/{len(cases):<3} {r['wrong_answer']:>13} {r['needless_decline']:>17}")
+    sys.exit(0 if all(r["ok"] == len(cases) for r in all_runs) else 1)
+
 
 if __name__ == "__main__":
     main()

@@ -1,0 +1,82 @@
+"""Tiny web UI + JSON API, stdlib only.   python -m assistant.web  ->  http://127.0.0.1:8000
+
+POST /api/ask  {"question": "...", "enrolled": "YYYY-MM-DD" (optional), "extension_used": bool}
+GET  /api/guide -> {"§1": "text", ...}   (so the page can show the source a citation points to)
+Binds to localhost only: this is a demo, not a hardened public service.
+"""
+import argparse, json, sys
+from datetime import date
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from . import cli, deadline, llm
+from .guide import load_sections
+
+PAGE = Path(__file__).with_name("index.html")
+MAX_Q = 500
+
+
+def handle_ask(body: dict, mode: str = "auto") -> dict:
+    q = str(body.get("question", "")).strip()[:MAX_Q]
+    if not q:
+        return {"error": "Please type a question."}
+    ans = cli.ask(q, mode)
+    out = {"covered": ans.covered, "text": ans.text, "sections": ans.sections}
+    enrolled = body.get("enrolled")
+    if enrolled:
+        try:
+            out["banner"] = deadline.message(date.fromisoformat(enrolled), extension_used=bool(body.get("extension_used")))
+        except ValueError:
+            out["banner_error"] = "Enrolment date should look like 2026-09-20."
+    return out
+
+
+def make_handler(mode):
+    class H(BaseHTTPRequestHandler):
+        def _send(self, code, payload, ctype="application/json"):
+            data = payload if isinstance(payload, bytes) else json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", ctype + "; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            if self.path in ("/", "/index.html"):
+                self._send(200, PAGE.read_bytes(), "text/html")
+            elif self.path == "/api/guide":
+                self._send(200, load_sections())
+            else:
+                self._send(404, {"error": "not found"})
+
+        def do_POST(self):
+            if self.path != "/api/ask":
+                return self._send(404, {"error": "not found"})
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+                body = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
+                self._send(200, handle_ask(body, mode))
+            except json.JSONDecodeError:
+                self._send(400, {"error": "bad JSON"})
+            except Exception as e:  # never leak a stack trace or key to the browser
+                print("ask failed:", e, file=sys.stderr)
+                self._send(500, {"error": "Something went wrong. Please try again."})
+
+        def log_message(self, *a):
+            pass
+    return H
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--mode", choices=["auto", "llm", "offline"], default="auto")
+    a = ap.parse_args()
+    llm.load_env()
+    srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(a.mode))
+    print(f"Course assistant on http://127.0.0.1:{a.port}  (mode: {a.mode}). Ctrl+C to stop.")
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

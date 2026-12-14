@@ -22,35 +22,50 @@ Python 3.10+, **no dependencies** (stdlib only).
 git clone <this repo> && cd intern-test-<name>
 cp .env.example .env            # then put your key in: ANTHROPIC_API_KEY=...
 python -m assistant "What score do I need to pass a quiz?"
-python -m assistant                       # interactive
+python -m assistant                       # interactive command line
+python -m assistant.web                   # web page at http://127.0.0.1:8000
 python -m assistant --mode offline "Does the certificate expire?"   # no key needed
+python -m assistant.qlog                  # what could the guide not answer yet?
 ```
 
 `.env` is git-ignored. The only variable you must set is `ANTHROPIC_API_KEY`.
 
+**Web page.** One file, no build step, localhost only. Each cited section (§3 …) is a tag you can click to read
+the exact guide text, so the learner can check the answer. Entering an enrolment date shows the deadline
+banner. Declined questions look different from answered ones.
+
+**Question log.** Every question is appended to `logs/questions.jsonl` (git-ignored; no identity stored).
+`python -m assistant.qlog` lists the declines, which are the guide's gaps. Example from my own testing:
+"what happens if I fail both attempts?" is declined because the *guide* is silent, so the fix is a line of guide
+text, not a better model.
+
 ## Evaluation
 
 ```bash
-python tests/run_eval.py --mode llm       # needs key
-python tests/run_eval.py --mode offline   # no key
-python tests/test_units.py                # guard + deadline maths, no network
+python tests/run_eval.py --mode llm --runs 3   # needs key; -v shows every question
+python tests/run_eval.py --mode offline        # no key
+python tests/test_units.py                     # guard, deadline maths, web handler, log (no network)
 ```
 
-`tests/eval_set.json`: 23 questions (16 answerable with expected section **and** key facts, 7 that must be
-declined, including a prompt-injection attempt and a question the guide only half-answers).
-A question passes only if the right section is cited and the key facts appear, or if it is declined.
+`tests/eval_set.json`: **37 questions**: 26 answerable (expected section **and** key facts) and 11 that must be
+declined. 14 are "hard": typos, paraphrases ("am I locked out?"), scenarios with numbers ("I got 65%…"),
+and prompt injection. A question passes only if the right section is cited with the key facts, or it is declined.
+Mistakes are counted separately: a **wrong answer** (answered something it shouldn't, or the wrong content)
+is worse than a **needless decline**.
 
-| Engine | Correct | Declines correct |
-|---|---|---|
-| Claude (`claude-haiku-5-5`) | **23 / 23** | 7 / 7 |
-| Offline retriever | **20 / 23** | 6 / 7 |
+| Engine | Runs | Correct | Wrong answers | Needless declines |
+|---|---|---|---|---|
+| Claude (`claude-haiku-5-5`) | 3 (no fixed seed) | **37/37, 37/37, 37/37** | 0 | 0 |
+| Offline retriever | 1 (deterministic) | 30/37 | 7 | 0 |
 
-Offline failures (kept, not hidden): it answers "when will I get my certificate?" and "how long do I have
-access?" with the wrong sentence (keyword overlap picks §1), and it **answers** "what if I fail both quiz
-attempts?" with the attempts rule when the guide is silent on the outcome. That last one is the typical
-failure of keyword retrieval, and why the model is the primary engine. I stopped tuning offline synonyms
-at this point: further per-question tweaks would just fit my own test set.
-Caveat: 23 questions I wrote myself is a smoke test, not proof; see BUSINESS.md for what real sign-off needs.
+The offline retriever's 7 failures are confident wrong answers: for example it answers "who is the mentor for
+Module 3?" with the Module 3 title, and "when will I get my certificate?" with the course overview. That is the
+failure mode of keyword matching and why it is only a fallback. I stopped tuning it: more per-question
+tweaks would just fit my own test set.
+
+**Limits of this evaluation.** I wrote the questions after reading the guide, so they are not independent of
+the system; 37 questions cannot show a 1-in-100 error rate; no fixed seed means the 3 identical runs are
+evidence of stability, not a guarantee. BUSINESS.md says what real sign-off needs (real tickets, human labels).
 
 ## Beyond Q&A: access-deadline awareness
 

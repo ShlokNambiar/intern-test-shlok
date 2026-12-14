@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data Literacy for Managers: course assistant</title>
+<style>
+:root{--bg:#f6f3ec;--ink:#1d2a26;--mute:#5e6b66;--card:#fffdf8;--line:#e2dccd;--accent:#1f6f5c;--warn:#a4560f;--warnbg:#fbeedc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,"Iowan Old Style",serif}
+main{max-width:720px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 28px;font-family:system-ui,sans-serif;font-size:14px}
+.enrol{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:14px system-ui,sans-serif;color:var(--mute);margin-bottom:12px}
+input[type=date],input[type=text]{font:inherit;font-family:system-ui,sans-serif;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;color:var(--ink)}
+.banner{background:var(--warnbg);border:1px solid #efd3ae;color:var(--warn);border-radius:10px;padding:12px 14px;margin-bottom:18px;font:14px/1.5 system-ui,sans-serif}
+.ask{display:flex;gap:8px}
+.ask input{flex:1;font-size:16px;padding:12px 14px}
+button{font:600 15px system-ui,sans-serif;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 20px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 26px}
+.chip{font:13px system-ui,sans-serif;background:transparent;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.msg .q{font:13px system-ui,sans-serif;color:var(--mute);margin-bottom:6px}
+.msg.declined{border-left:4px solid var(--warn)}
+.msg.answered{border-left:4px solid var(--accent)}
+.cites{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.cite{font:600 12px system-ui,sans-serif;color:var(--accent);background:#e7f1ed;border:0;border-radius:6px;padding:4px 8px;cursor:pointer}
+.src{margin-top:10px;font-size:14px;color:var(--mute);border-top:1px dashed var(--line);padding-top:10px}
+.foot{margin-top:40px;font:12px system-ui,sans-serif;color:var(--mute)}
+</style></head><body><main>
+<h1>Course assistant</h1>
+<p class="sub">Data Literacy for Managers. Answers come only from the course guide and always show where they came from.</p>
+
+<div class="enrol"><label for="enrolled">Enrolled on (optional):</label>
+<input type="date" id="enrolled"><span id="enrolHint">add it to see when your access ends</span></div>
+<div id="banner" class="banner" hidden></div>
+
+<form class="ask" id="f"><input type="text" id="q" maxlength="500" placeholder="Ask about deadlines, quizzes, your certificate…" autofocus autocomplete="off"><button id="go">Ask</button></form>
+<div class="chips" id="chips"></div>
+<div id="log"></div>
+<p class="foot">If the guide doesn't cover your question, the assistant says so instead of guessing. Click a section tag to read the exact guide text.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const SUGGEST=["When will I get my certificate?","What if I fail a quiz?","Can I get an extension?","When are office hours?","How much does it cost?"];
+let GUIDE={};
+fetch("/api/guide").then(r=>r.json()).then(g=>GUIDE=g);
+SUGGEST.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=s;b.onclick=()=>{$("q").value=s;ask()};$("chips").appendChild(b)});
+$("f").onsubmit=e=>{e.preventDefault();ask()};
+$("enrolled").onchange=()=>{try{localStorage.setItem("enrolled",$("enrolled").value)}catch(e){};refreshBanner()};
+try{$("enrolled").value=localStorage.getItem("enrolled")||""}catch(e){}
+refreshBanner();
+
+async function post(q){
+  const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,enrolled:$("enrolled").value||null})});
+  return r.json();
+}
+async function refreshBanner(){
+  if(!$("enrolled").value){$("banner").hidden=true;return}
+  const d=await post("access");               // banner only; the answer is ignored
+  if(d.banner){$("banner").textContent=d.banner;$("banner").hidden=false}
+}
+async function ask(){
+  const q=$("q").value.trim(); if(!q)return;
+  $("go").disabled=true;
+  const box=document.createElement("div");box.className="msg";
+  const qe=document.createElement("div");qe.className="q";qe.textContent=q;box.appendChild(qe);
+  const body=document.createElement("div");body.textContent="Looking in the guide…";box.appendChild(body);
+  $("log").prepend(box);
+  try{
+    const d=await post(q);
+    if(d.error){body.textContent=d.error;return}
+    box.classList.add(d.covered?"answered":"declined");
+    body.textContent=d.text.replace(/\s*\((§\d+(,\s*§\d+)*)\)\s*$/,"");   // citations shown as tags instead
+    if(d.sections.length){
+      const c=document.createElement("div");c.className="cites";box.appendChild(c);
+      const src=document.createElement("div");src.className="src";src.hidden=true;box.appendChild(src);
+      d.sections.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="cite";b.textContent=s;
+        b.onclick=()=>{src.hidden=!src.hidden;src.textContent=s+": "+(GUIDE[s]||"")};c.appendChild(b)});
+    }
+  }catch(e){body.textContent="Couldn't reach the assistant. Please try again."}
+  finally{$("go").disabled=false;$("q").value="";$("q").focus()}
+}
+</script></body></html>

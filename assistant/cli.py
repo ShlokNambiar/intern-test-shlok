@@ -1,18 +1,22 @@
 import argparse, sys
 from datetime import date
-from . import retrieval, llm, deadline
+from . import retrieval, llm, deadline, qlog
 
 
-def ask(question: str, mode: str):
-    if mode == "offline":
-        return retrieval.answer(question)
-    try:
-        return llm.answer(question)
-    except Exception as e:  # network/API problem: fall back rather than guess
-        if mode == "llm":
-            raise
-        print(f"[llm unavailable: {e}; using offline retriever]", file=sys.stderr)
-        return retrieval.answer(question)
+def ask(question: str, mode: str, log: bool = True):
+    engine, ans = "offline", None
+    if mode != "offline":
+        try:
+            engine, ans = "llm", llm.answer(question)
+        except Exception as e:  # network/API problem: fall back rather than guess
+            if mode == "llm":
+                raise
+            print(f"[llm unavailable: {e}; using offline retriever]", file=sys.stderr)
+    if ans is None:
+        engine, ans = "offline", retrieval.answer(question)
+    if log:
+        qlog.record(question, ans, engine)
+    return ans
 
 
 def main(argv=None):
