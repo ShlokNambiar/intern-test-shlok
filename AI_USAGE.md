@@ -62,9 +62,21 @@ not good enough. I say this plainly because I know the brief asks me to explain 
 
 ## What I wrote or changed by hand
 
-*[Shlok: before submitting, add here only things you really changed yourself, such as a file you edited, a
-number you adjusted, or a sentence you rewrote. If you changed nothing by hand, delete this paragraph and leave
-the statement above: "I did not write the code line by line." Do not claim edits you did not make.]*
+I did not write the code line by line; Claude Code did. What I did myself:
 
-I made the decisions above, tested the UI myself, and (before submitting) will read `assistant/llm.py`,
-`assistant/retrieval.py` and `assistant/deadline.py` until I can explain each one in the interview.
+- **Set the direction and the limits.** Read the brief, decided to use the real API, chose which key to use,
+  and decided which extras to add and which to leave out.
+- **Ran and judged the result.** I ran the app, looked at the UI and directed its redesign until the access
+  window and the sources were clear, and checked the evaluation numbers.
+- **Made the call on the deadline feature.** I weighed removing it as over-engineering and decided to keep it.
+- **Read through the documents** before submitting them, including this one.
+
+The logic lives in three small files, which I will walk through in the interview:
+
+- `assistant/llm.py`: builds the prompt (the guide plus the rules), calls the API, parses the structured reply,
+  and runs the guard that turns an uncited, invented-section or truncated answer into a decline.
+- `assistant/retrieval.py`: the offline fallback. Scores each guide sentence against the question (stemming,
+  synonyms, IDF weighting) and declines on weak matches or on topics the guide excludes (price, refunds, credit,
+  mentor names).
+- `assistant/deadline.py`: the access-window date arithmetic (12 weeks, one 4-week extension before access ends),
+  which is code with unit tests and not model output.
