@@ -22,13 +22,14 @@ def parse_date(value) -> date:
     if not isinstance(value, str):
         raise ValueError("date must be a string")
     d = date.fromisoformat(value)
-    if not 2000 <= d.year <= 2100:
-        raise ValueError("date out of range")
+    if not 2000 <= d.year <= 2100 or d > date.today():
+        raise ValueError("date out of range (cannot enrol in the future)")
     return d
 
 
 def handle_ask(body: dict, mode: str = "auto", log: bool = True) -> dict:
-    q = str(body.get("question", "")).strip()[:MAX_Q]
+    q = body.get("question", "")
+    q = q.strip()[:MAX_Q] if isinstance(q, str) else ""
     if not q:
         return {"error": "Please type a question."}
     enrolled, ext = body.get("enrolled"), body.get("extension_used") is True
@@ -67,7 +68,8 @@ def make_handler(mode, log=True):
             elif self.path.startswith("/api/access"):
                 try:
                     q = parse_qs(urlparse(self.path).query)
-                    self._send(200, deadline.timeline(parse_date(q.get("enrolled", [""])[0])))
+                    self._send(200, deadline.timeline(parse_date(q.get("enrolled", [""])[0]),
+                                                      extension_used=q.get("ext", ["0"])[0] == "1"))
                 except (ValueError, OverflowError):
                     self._send(400, {"error": "Enrolment date should look like 2026-09-20."})
             elif self.path == "/api/guide":
@@ -93,7 +95,7 @@ def make_handler(mode, log=True):
                 n = int(self.headers.get("Content-Length", 0))
                 if n < 0:
                     return self._send(400, {"error": "bad Content-Length"})
-                body = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
+                body = json.loads(self.rfile.read(min(n, 16384)) or b"{}")
                 if not isinstance(body, dict):
                     return self._send(400, {"error": "body must be a JSON object"})
                 self._send(200, handle_ask(body, mode, log))

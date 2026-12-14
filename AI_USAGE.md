@@ -25,7 +25,7 @@ not good enough. I say this plainly because I know the brief asks me to explain 
    - A second engine, an offline keyword retriever, exists so the project still runs with no key.
 2. **Use the real API.** An early version was heading towards a stub model because no key was set. We changed
    course to use the real Anthropic API, which made the model the main engine and let us actually measure it
-   (no wrong answers across three runs of 37 questions) instead of only describing how a model "would plug in". The key lives only in the
+   (no wrong answers across three runs of 43 questions) instead of only describing how a model "would plug in". The key lives only in the
    git-ignored `.env`.
 3. **Choose the extras deliberately.** The brief says one well-reasoned idea beats several half-built ones.
    So we strengthened the core first (a harder evaluation, a log of questions the guide could not answer) and
@@ -44,12 +44,12 @@ not good enough. I say this plainly because I know the brief asks me to explain 
    harder evaluation, the question log and a web page, and nothing else.
 3. Asking for a **separate, unbiased review of the codebase** from a fresh agent with no memory or context of the
    project, to find flaws and help us make it better. It got only the brief and the repo. Its findings, which I
-   verified before fixing (see below), changed the code. After the fixes we ran a second fresh review to measure
-   the improvement.
+   verified before fixing (see below), changed the code. We repeated it after each round of fixes (three
+   reviews in all) to measure the improvement.
 
 ## How I checked its work
 
-- Evaluation of 37 questions (11 must be declined), run **three times** against the model, because it has no
+- Evaluation of 43 questions (11 must be declined), run **three times** against the model, because it has no
   fixed seed. Mistakes counted separately: wrong answers vs needless declines.
 - Unit tests that need no network: the citation guard (rejects invented, missing or truncated answers) using a
   fake API, the date maths, the web handler, the log.
@@ -57,7 +57,7 @@ not good enough. I say this plainly because I know the brief asks me to explain 
 - Screenshots of the UI in Chrome in four states (no date, normal, amber, ended).
 - **Independent reviews.** A separate agent with no context cloned the repo fresh, wrote its own 25+ attack
   questions, ran the tests and evaluation, and checked the code and the documents for false claims. We ran it
-  once to find problems and again after the fixes.
+  three times: once to find problems, then again after each round of fixes to measure the improvement.
 - Asked 15 awkward questions by hand ("can I pause?", "is it in Hindi?", "what if I fail the project twice?").
 
 ## What the AI got wrong, and how it was noticed
@@ -66,7 +66,7 @@ not good enough. I say this plainly because I know the brief asks me to explain 
 - One live call returned an unparseable reply that I could not reproduce. The AI's hypothesis was that the
   model's thinking tokens used up a 300-token limit and truncated the JSON; it raised the limit to 1024 and added
   a check. That is an unproven hypothesis.
-- The offline keyword retriever failed its own tests (4 of 23, then 7 of 37). Words like "certificate" outweighed
+- The offline keyword retriever failed its own tests (4 of 23, then 7 of 40). Words like "certificate" outweighed
   specific ones, and it gives confident wrong answers (for example it answers "who is the mentor for Module 3?"
   with the Module 3 title). Reported as is, not tuned to hit 100%, because tuning to my own test set would prove nothing.
 - The first UI was declared finished after only checking the JavaScript syntax, because the browser extension
@@ -75,19 +75,16 @@ not good enough. I say this plainly because I know the brief asks me to explain 
 - In my 15 awkward questions the model answered "Is it available in Hindi?" with "No". The guide only says the
   course is taught in English, so "No" is a small inference beyond the text. I left it and note it here.
 
-- **The second review found mistakes in my own README**: a claim that the hard questions include prompt injection
-  (they do not), a token figure that was stale after the prompt grew, and a prompt rule ("do not say No unless the
-  guide does") that the model does not reliably follow. I corrected the claims and added a script that reproduces
-  the token numbers; the model behaviour is documented as a known limit, not hidden. It also caught that the chat
-  could not use the enrolment date, which I then wired in.
-- **The independent reviewer found real problems that the AI and I had missed.** I reproduced four of them
-  before fixing: a string `"false"` passed the guard as `covered`; the same string made the web page treat the
-  extension as used; quoted keys in `.env` kept their quotes; and an API outage counted as a pass on the
-  should-decline questions in my own evaluation. It also showed that the quiet fallback to the keyword
-  retriever (wrong on 7 of 37) was unsafe, that other websites could call the local API, that tests wrote into
-  the real question log, and that the model sent learners to the Help button about fees, which the guide does
-  not say. All of these are fixed and tested. Two things I left, and say so in the README: the model's small
-  inferences beyond the text, and the guard checking format rather than truth.
+- **Three independent reviews (fresh agents, no context) found problems the AI and I had missed.** Each one I
+  reproduced before fixing. Round 1: a string `"false"` passed the guard as `covered`; quoted keys in `.env` kept
+  their quotes; an API outage counted as a *pass* in my own evaluation; a silent fallback to the weaker keyword
+  engine; other websites could call the local API; tests wrote into the real log; and the model sent learners to the
+  Help button about fees. Round 2: the chat could not use the enrolment date; some server edge cases; and mistakes
+  in my own README (a claim about prompt-injection tests that was false, and a stale token figure). Round 3: a
+  learner could forge a "system context" line in their question and the model believed it; the command line was not
+  wired to the deadline facts; and the extension had no control. All fixed and tested. Left as documented limits:
+  the model's small inferences beyond the text (for example "Is it available in Hindi?" gets "No" in every probe,
+  even though the prompt forbids it) and the guard checking form, not truth.
 
 ## What I wrote or changed by hand
 

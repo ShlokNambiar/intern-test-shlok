@@ -66,6 +66,7 @@ class Answer:
     reason: str = ""
     engine: str = ""
     not_covered: str = ""   # part of a mixed question the guide cannot answer
+    usage: dict = field(default_factory=dict)   # tokens used by the model call, if any
 
 
 DECLINE = "I can't find that in the course guide, so I won't guess."

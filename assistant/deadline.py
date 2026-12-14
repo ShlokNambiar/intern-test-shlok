@@ -28,6 +28,8 @@ def message(enrolled: date, today: date | None = None, extension_used: bool = Fa
     if s["ended"]:
         return (f"Your access ended on {end}. Extensions cannot be granted after access has ended (§5).")
     line = f"Your access ends on {end} ({s['days_left']} days left) (§5)."
+    if extension_used:
+        return line + " You have already used your one extension, so no further extension is possible (§5)."
     if s["can_extend"] and s["days_left"] <= NUDGE_DAYS:
         line += (" Heads up: you can request one 4-week extension through the Help button on the "
                  "course page, but only before your access ends (§5).")
@@ -42,7 +44,8 @@ def timeline(enrolled: date, today: date | None = None, extension_used: bool = F
     st = access_status(enrolled, today, extension_used)
     base_end = enrolled + timedelta(weeks=ACCESS_WEEKS)
     return {"enrolled": enrolled.isoformat(), "today": today.isoformat(),
-            "access_ends": base_end.isoformat(),
+            "extension_used": extension_used,
+            "access_ends": st["access_ends"].isoformat(),
             "extension_ends": (base_end + timedelta(weeks=EXTENSION_WEEKS)).isoformat(),
             "days_left": st["days_left"], "can_extend": st["can_extend"], "ended": st["ended"],
             "nudge": st["can_extend"] and st["days_left"] <= NUDGE_DAYS,

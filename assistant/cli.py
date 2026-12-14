@@ -39,11 +39,12 @@ def main(argv=None):
     a = p.parse_args(argv)
     llm.load_env()
     enrolled = date.fromisoformat(a.enrolled) if a.enrolled else None
-    if enrolled:
-        print(deadline.message(enrolled, extension_used=a.extension_used))
+    banner = deadline.message(enrolled, extension_used=a.extension_used) if enrolled else ""
+    if banner:
+        print(banner)
 
     def one(q):
-        r = ask(q, a.mode)
+        r = ask(q, a.mode, context=banner)
         print(r.text)
         if r.not_covered:
             print(f"Not covered by the guide: {r.not_covered}")

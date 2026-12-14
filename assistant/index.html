@@ -27,6 +27,8 @@ h1{font:400 34px/1.1 var(--serif);margin:4px 0 0;letter-spacing:-.015em}
 .access.ghost .big{color:#c5beab}
 .viz{min-width:0}
 .viz-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:30px}
+.ctl{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.chk{cursor:pointer}
 .access-title{font:600 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .access label{font:13px var(--sans);color:var(--mute);display:flex;align-items:center;gap:8px}
 input[type=date]{font:13px var(--sans);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:3px;padding:6px 8px}
@@ -123,7 +125,8 @@ footer{font:12px var(--sans);color:var(--mute);padding:12px 0 18px;border-top:1p
   <div class="hero"><div class="big" id="big">–</div><div class="big-l" id="bigl">days of access left</div></div>
   <div class="viz">
     <div class="viz-top"><span class="access-title">Your access window</span>
-      <label for="enrolled">Enrolled on <input type="date" id="enrolled"></label></div>
+      <span class="ctl"><label class="chk"><input type="checkbox" id="extUsed"> Already used my extension</label>
+        <label for="enrolled">Enrolled on <input type="date" id="enrolled"></label></span></div>
     <div class="weeks" id="weeks"></div>
     <div class="braces"><div class="brace main" id="b1"></div><div class="brace ext" id="b2"></div></div>
     <p class="access-msg empty" id="amsg">Add your enrolment date to see when your access ends, and whether you can still extend.</p>
@@ -187,31 +190,34 @@ const fmt=d=>new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short"
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function brace(node,title,sub){node.replaceChildren(el("b",null,title),document.createTextNode(sub))}
 async function drawAccess(){
-  const v=$("enrolled").value,A=$("access"),W=$("weeks"),msg=$("amsg");
+  const v=$("enrolled").value,A=$("access"),W=$("weeks"),msg=$("amsg"),ext=$("extUsed").checked;
   W.replaceChildren();
-  const cells=[];for(let i=0;i<16;i++){const c=el("div","wk"+(i>=12?" ext":""));c.append(el("div","fill"));W.append(c);cells.push(c)}
+  const cells=[];for(let i=0;i<16;i++){const c=el("div","wk"+(i>=12&&!ext?" ext":""));c.append(el("div","fill"));W.append(c);cells.push(c)}
+  $("b1").style.gridColumn=ext?"1/17":"";$("b2").hidden=ext;
   if(!v){
     A.className="access ghost";$("big").textContent="–";$("bigl").textContent="days of access left";
-    brace($("b1"),"12 weeks of access","from your enrolment date");brace($("b2"),"+4 weeks","if you extend");
+    brace($("b1"),ext?"12 weeks + your 4-week extension":"12 weeks of access","from your enrolment date");brace($("b2"),"+4 weeks","if you extend");
     msg.className="access-msg empty";msg.textContent="Add your enrolment date to see when your access ends, and whether you can still extend.";return}
-  const r=await fetch("/api/access?enrolled="+encodeURIComponent(v));const d=await r.json();
+  const r=await fetch("/api/access?enrolled="+encodeURIComponent(v)+(ext?"&ext=1":""));const d=await r.json();
   if(d.error){msg.className="access-msg empty";msg.textContent=d.error;return}
   const e=(new Date(d.today)-new Date(d.enrolled))/DAY;                 // days since enrolment
-  for(let i=0;i<12;i++)cells[i].firstChild.style.width=clamp((e-7*i)/7,0,1)*100+"%";
+  for(let i=0;i<(ext?16:12);i++)cells[i].firstChild.style.width=clamp((e-7*i)/7,0,1)*100+"%";
   const idx=clamp(Math.floor(e/7),0,15), mk=el("div","mk");              // marker sits inside today's week
   mk.style.left=(e>=112?100:clamp((e-7*idx)/7,0,1)*100)+"%";mk.append(el("span",null,"Today"));cells[idx].append(mk);
   A.className="access"+(d.ended?" ended":d.nudge?" warn":"");
   if(d.ended){$("big").textContent="Ended";$("bigl").textContent="access ended "+fmt(d.access_ends)}
   else{$("big").textContent=d.days_left;$("bigl").textContent=(d.days_left===1?"day":"days")+" of access left"}
-  brace($("b1"),"12 weeks of access","enrolled "+fmt(d.enrolled)+"  ·  ends "+fmt(d.access_ends));
+  brace($("b1"),ext?"12 weeks + 4-week extension":"12 weeks of access","enrolled "+fmt(d.enrolled)+"  ·  ends "+fmt(d.access_ends));
   brace($("b2"),"+4 weeks","if extended · "+fmt(d.extension_ends));
   msg.className="access-msg"+(d.nudge?" nudge":"");
   msg.textContent=d.ended?"Extensions can't be granted after access has ended."
+    :ext?"You've used your one extension, so this is your final access date."
     :d.nudge?"Heads up: request your one 4-week extension through the Help button now. It has to be before access ends."
     :"You can request one 4-week extension through the Help button, any time before your access ends.";
   const c=el("button","cite","§5 · Access and extensions");c.type="button";c.onclick=()=>highlight(["§5"]);msg.append(c);
 }
 $("enrolled").onchange=()=>{try{localStorage.setItem("enrolled",$("enrolled").value)}catch(e){}drawAccess()};
+$("extUsed").onchange=drawAccess;
 try{$("enrolled").value=localStorage.getItem("enrolled")||""}catch(e){}
 drawAccess();
 
@@ -224,7 +230,7 @@ async function ask(q){
   const body=el("div");const dots=el("div","dots");dots.append(el("span"),el("span"),el("span"));body.append(dots);
   turn.append(body);$("thread").append(turn);turn.scrollIntoView({behavior:"smooth",block:"nearest"});
   try{
-    const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,enrolled:$("enrolled").value||null})});
+    const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,enrolled:$("enrolled").value||null,extension_used:$("extUsed").checked})});
     const d=await r.json();body.replaceChildren();
     if(d.error){body.append(el("p","ans",d.error));return}
     body.append(el("span","badge "+(d.covered?"ok":"no"),d.covered?"From the guide":"Not in the guide"));
