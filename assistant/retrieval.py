@@ -68,8 +68,7 @@ class Answer:
     not_covered: str = ""   # part of a mixed question the guide cannot answer
 
 
-DECLINE = ("I can't find that in the course guide, so I won't guess. "
-           "Please ask the course team directly.")
+DECLINE = "I can't find that in the course guide, so I won't guess."
 
 
 def answer(question: str, min_score: float = 1.5) -> Answer:

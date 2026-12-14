@@ -224,7 +224,7 @@ async function ask(q){
   const body=el("div");const dots=el("div","dots");dots.append(el("span"),el("span"),el("span"));body.append(dots);
   turn.append(body);$("thread").append(turn);turn.scrollIntoView({behavior:"smooth",block:"nearest"});
   try{
-    const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q})});
+    const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,enrolled:$("enrolled").value||null})});
     const d=await r.json();body.replaceChildren();
     if(d.error){body.append(el("p","ans",d.error));return}
     body.append(el("span","badge "+(d.covered?"ok":"no"),d.covered?"From the guide":"Not in the guide"));

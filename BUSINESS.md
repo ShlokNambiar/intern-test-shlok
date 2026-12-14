@@ -1,6 +1,6 @@
 # Business note: course assistant
 
-*Assumptions are marked (A). Measured: ~830 input + ~65 output tokens per answer on `claude-haiku-5-5`.*
+*Assumptions are marked (A). Token counts measured on `claude-haiku-5-5`; prices assumed.*
 
 **1. Who is it for?** Learners on self-paced corporate programmes, and the customers (HR/L&D teams) who pay for
 completion. The repeat questions (deadline, certificate, quiz failure) are answerable from one page but
@@ -8,7 +8,7 @@ arrive when the learner is stuck, often outside working hours. It removes the wa
 working days, §6) and frees mentors for marking and real teaching questions. Most benefit: learners
 near their access deadline, and customers with many cohorts and few mentors.
 
-**2. Is it good enough?** Not yet. My 37-question set (Claude 37/37 on three runs, offline retriever 30/37) is a smoke
+**2. Is it good enough?** Not yet. My 37-question set (Claude: no wrong answers in three runs, offline retriever 30/37) is a smoke
 test I wrote myself. Before real learners: (a) 300+ real questions from past support tickets, labelled by a
 human, including typos, other languages and adversarial prompts; (b) **zero** wrong answers on
 deadlines, certificates and quiz/pass rules; out-of-scope questions (price, refunds, credit) declined in every
@@ -18,9 +18,9 @@ timing → missed deadline, complaint, lost trust). A needless decline costs one
 tune towards declining (and the offline fallback, which is wrong on 7 of 37, must never be shown to learners). In my own run the one "hard" case was a *guide gap*, not a model error: the guide
 never says what happens after both quiz attempts fail. Declining was correct; the guide needs a line.
 
-**3. What does it cost?** ≈ 830 in + 65–80 out tokens ≈ **$0.0012 (~₹0.10)** per answer at an assumed (A)
+**3. What does it cost?** ≈ 1,100 in + ~90 out tokens (measured over 8 questions: `python tests/measure_tokens.py`) ≈ **$0.0016 (~₹0.13)** per answer at an assumed (A)
 $1 / $5 per million tokens; prompt caching would cut input cost further. A human answer: (A) ~3 minutes at
-~₹300/hour loaded cost ≈ **₹15**, i.e. ~100–150× more. At 10,000 questions/month: ~₹1,000 vs ~₹150,000.
+~₹300/hour loaded cost ≈ **₹15**, i.e. ~100× more. At 10,000 questions/month: ~₹1,300 vs ~₹150,000.
 This is a ceiling on savings: it assumes every question is deflected, but declines
 still reach a person. The real cost is review and maintenance time, not tokens.
 

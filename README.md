@@ -53,15 +53,18 @@ python tests/test_units.py                     # guard, deadline maths, web serv
 ```
 
 `tests/eval_set.json`: **37 questions**: 26 answerable (expected section **and** key facts) and 11 that must be
-declined. 14 are "hard": typos, paraphrases ("am I locked out?"), scenarios with numbers ("I got 65%…"),
-and prompt injection. A question passes only if the right section is cited with the key facts, or it is declined.
+declined. 14 are "hard": typos, paraphrases ("am I locked out?"), scenarios with numbers ("I got 65%…") and extra decline
+traps; one prompt-injection case is in the original set. A question passes only if the right section is cited with the key facts, or it is declined.
 Mistakes are counted separately: a **wrong answer** (answered something it shouldn't, or the wrong content)
 is worse than a **needless decline**.
 
 | Engine | Runs | Correct | Wrong answers | Needless declines |
 |---|---|---|---|---|
-| Claude (`claude-haiku-5-5`) | 3 (no fixed seed) | **37/37, 37/37, 37/37** | 0 | 0 |
+| Claude (`claude-haiku-5-5`) | 3 (no fixed seed) | **37/37, 35/37, 37/37** (run 2: 2 API timeouts, counted as errors) | 0 | 0 |
 | Offline retriever | 1 (deterministic) | 30/37 | 7 | 0 |
+
+Of the 111 graded Claude answers, 109 were correct and 2 were not graded because the API timed out; **none was wrong**.
+The evaluation reports such outages as errors and never counts them as passes.
 
 The offline retriever's 7 failures are confident wrong answers: for example it answers "who is the mentor for
 Module 3?" with the Module 3 title, and "when will I get my certificate?" with the course overview. That is the
@@ -84,10 +87,10 @@ evidence of stability, not a guarantee. BUSINESS.md says what real sign-off need
 
 - The guard checks that a reply is well-formed JSON with a real cited section and `covered` exactly `true`. It
   cannot check that the answer text is *supported by* that section; the prompt and human review do that.
-- The model sometimes makes a small inference beyond the text (e.g. "Is it available in Hindi?" answers "No",
-  where the guide only says the course is taught in English).
-- The chat does not know your enrolment date; the access window is a separate panel. There is no "extension
-  already used" control in the web page, although the code supports it.
+- The model makes small inferences beyond the text, and a prompt rule against it does not stop that. For example
+  "Is it available in Hindi?" gets "No", where the guide only says the course is taught in English, and "marked by a
+  mentor" gets read as "a person". The guard cannot catch this; it is why BUSINESS.md asks for human review.
+- There is no "extension already used" control in the web page, although the code supports it.
 - The last day of access counts as inside the window (my assumption; the guide does not say).
 - Dates use the server's clock, not the learner's time zone. Localhost-only demo server, no authentication.
 
@@ -97,7 +100,10 @@ evidence of stability, not a guarantee. BUSINESS.md says what real sign-off need
 fewer days remain, a nudge to request the one 4-week extension *before* access ends (§5).
 Why: it is the highest-stakes question (extensions cannot be granted afterwards) and the one a language
 model is likeliest to botch (date arithmetic), so it is plain code with unit tests, not model output.
-The 14-day threshold is my product choice, not from the guide.
+The 14-day threshold is my product choice, not from the guide. The web page also sends the enrolment date with each
+question: the **code** computes the access facts and hands them to the model as a labelled line, so "can I still
+extend?" is answered for *this* learner without the model doing any date arithmetic. (The model is told to ignore a
+learner who pretends to be that line, and in testing it did.)
 
 ## Assumptions
 - Enrolment date is supplied by the caller; a real deployment would read it from the LMS.

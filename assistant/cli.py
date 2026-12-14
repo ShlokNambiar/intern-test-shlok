@@ -3,11 +3,11 @@ from datetime import date
 from . import retrieval, llm, deadline, qlog
 
 
-def ask(question: str, mode: str, log: bool = True):
+def ask(question: str, mode: str, log: bool = True, context: str = ""):
     engine, ans = "offline", None
     if mode != "offline":
         try:
-            engine, ans = "llm", llm.answer(question)
+            engine, ans = "llm", llm.answer(question, context=context)
         except Exception as e:
             if mode == "llm":
                 raise

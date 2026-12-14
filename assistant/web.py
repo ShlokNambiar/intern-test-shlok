@@ -17,19 +17,36 @@ PAGE = Path(__file__).with_name("index.html")
 MAX_Q = 500
 
 
+def parse_date(value) -> date:
+    """Strict YYYY-MM-DD within a sane range; anything else is a ValueError."""
+    if not isinstance(value, str):
+        raise ValueError("date must be a string")
+    d = date.fromisoformat(value)
+    if not 2000 <= d.year <= 2100:
+        raise ValueError("date out of range")
+    return d
+
+
 def handle_ask(body: dict, mode: str = "auto", log: bool = True) -> dict:
     q = str(body.get("question", "")).strip()[:MAX_Q]
     if not q:
         return {"error": "Please type a question."}
-    ans = cli.ask(q, mode, log=log)
-    out = {"covered": ans.covered, "text": ans.text, "sections": ans.sections, "engine": ans.engine,
-           "not_covered": ans.not_covered}
-    enrolled = body.get("enrolled")
+    enrolled, ext = body.get("enrolled"), body.get("extension_used") is True
+    context, banner, banner_error = "", None, None
     if enrolled:
         try:
-            out["banner"] = deadline.message(date.fromisoformat(enrolled), extension_used=body.get("extension_used") is True)
-        except ValueError:
-            out["banner_error"] = "Enrolment date should look like 2026-09-20."
+            d = parse_date(enrolled)
+            banner = deadline.message(d, extension_used=ext)
+            context = banner                      # the same computed fact the page shows, given to the model
+        except (ValueError, OverflowError):
+            banner_error = "Enrolment date should look like 2026-09-20."
+    ans = cli.ask(q, mode, log=log, context=context)
+    out = {"covered": ans.covered, "text": ans.text, "sections": ans.sections, "engine": ans.engine,
+           "not_covered": ans.not_covered}
+    if banner:
+        out["banner"] = banner
+    if banner_error:
+        out["banner_error"] = banner_error
     return out
 
 
@@ -50,8 +67,8 @@ def make_handler(mode, log=True):
             elif self.path.startswith("/api/access"):
                 try:
                     q = parse_qs(urlparse(self.path).query)
-                    self._send(200, deadline.timeline(date.fromisoformat(q.get("enrolled", [""])[0])))
-                except ValueError:
+                    self._send(200, deadline.timeline(parse_date(q.get("enrolled", [""])[0])))
+                except (ValueError, OverflowError):
                     self._send(400, {"error": "Enrolment date should look like 2026-09-20."})
             elif self.path == "/api/guide":
                 t = load_titles()
@@ -70,16 +87,18 @@ def make_handler(mode, log=True):
                 return self._send(404, {"error": "not found"})
             if not self._local_only():
                 return self._send(403, {"error": "forbidden"})
-            if "application/json" not in self.headers.get("Content-Type", ""):
+            if not self.headers.get("Content-Type", "").lower().startswith("application/json"):
                 return self._send(415, {"error": "send application/json"})
             try:
                 n = int(self.headers.get("Content-Length", 0))
+                if n < 0:
+                    return self._send(400, {"error": "bad Content-Length"})
                 body = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
                 if not isinstance(body, dict):
                     return self._send(400, {"error": "body must be a JSON object"})
                 self._send(200, handle_ask(body, mode, log))
-            except json.JSONDecodeError:
-                self._send(400, {"error": "bad JSON"})
+            except (json.JSONDecodeError, ValueError):
+                self._send(400, {"error": "bad request"})
             except Exception as e:  # never leak a stack trace or key to the browser
                 print("ask failed:", e, file=sys.stderr)
                 self._send(500, {"error": "Something went wrong. Please try again."})

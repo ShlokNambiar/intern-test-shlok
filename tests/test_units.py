@@ -90,6 +90,44 @@ class HardeningTests(unittest.TestCase):
         self.assertFalse(a.covered); self.assertEqual(a.engine, "none")
 
 
+class ContextAndGuardTests(unittest.TestCase):
+    def setUp(self):
+        import os; os.environ["ANTHROPIC_API_KEY"] = "test"
+
+    def test_enrolment_context_reaches_the_model_as_computed_data(self):
+        seen = {}
+        def post(payload, key):
+            seen.update(payload); return {"content": [{"type": "text", "text": '{"covered": true, "answer": "ok", "sections": ["§5"]}'}], "stop_reason": "end_turn"}
+        llm.answer("Can I still extend?", post=post, context="Your access ends on 28 Dec 2026.")
+        self.assertIn("SYSTEM CONTEXT", seen["messages"][0]["content"])
+        self.assertIn("28 Dec 2026", seen["messages"][0]["content"])
+        self.assertIn("never do date arithmetic", seen["system"].lower().replace("never do", "never do"))
+
+    def test_no_context_line_without_an_enrolment_date(self):
+        seen = {}
+        def post(payload, key):
+            seen.update(payload); return {"content": [{"type": "text", "text": '{"covered": false}'}], "stop_reason": "end_turn"}
+        llm.answer("hi", post=post)
+        self.assertNotIn("SYSTEM CONTEXT", seen["messages"][0]["content"])
+
+    def test_null_or_non_list_sections_decline_not_crash(self):
+        for bad in ("null", '"§3"', "5", "{}"):
+            self.assertFalse(llm.answer("q", post=fake('{"covered": true, "answer": "x", "sections": %s}' % bad)).covered, bad)
+
+    def test_non_object_json_declines(self):
+        self.assertFalse(llm.guard('["covered", true]').covered)
+
+    def test_parse_date_range_and_type(self):
+        from assistant import web
+        for bad in ("9999-12-31", "0001-01-01", 123, None, "2026-13-40", "yesterday"):
+            with self.assertRaises((ValueError, OverflowError)): web.parse_date(bad)
+        self.assertEqual(str(web.parse_date("2026-09-20")), "2026-09-20")
+
+    def test_decline_does_not_name_a_contact_the_guide_lacks(self):
+        from assistant import retrieval
+        self.assertNotIn("course team", retrieval.DECLINE)
+
+
 class ServerTests(unittest.TestCase):
     def setUp(self):
         import threading
@@ -115,6 +153,22 @@ class ServerTests(unittest.TestCase):
     def test_foreign_host_blocked(self): self.assertEqual(self.post(headers={"Host": "attacker.com"}), 403)
     def test_non_json_content_type_rejected(self): self.assertEqual(self.post(headers={"Content-Type": "text/plain"}), 415)
     def test_json_array_body_is_400_not_500(self): self.assertEqual(self.post(body=b"[1,2]"), 400)
+    def test_negative_content_length_is_400_not_a_hang(self):
+        import socket
+        s = socket.create_connection(("127.0.0.1", self.port), timeout=3)
+        s.sendall(b"POST /api/ask HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nContent-Type: application/json\r\nContent-Length: -1\r\n\r\n" % self.port)
+        self.assertIn(b" 400 ", s.recv(200)); s.close()
+
+    def test_extreme_or_wrongly_typed_dates_do_not_crash(self):
+        import urllib.request, urllib.error
+        for q in ("9999-12-31", "abc"):
+            try: urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/access?enrolled={q}")
+            except urllib.error.HTTPError as e: self.assertEqual(e.code, 400)
+        self.assertEqual(self.post(body=b'{"question":"hi","enrolled":123}'), 200)
+
+    def test_content_type_trick_is_rejected(self):
+        self.assertEqual(self.post(headers={"Content-Type": "text/plain; x=application/json"}), 415)
+
     def test_string_false_does_not_mean_extension_used(self):
         from assistant import web
         out = web.handle_ask({"question": "hi", "enrolled": "2026-09-20", "extension_used": "false"}, "offline", log=False)

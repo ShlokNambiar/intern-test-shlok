@@ -25,7 +25,7 @@ not good enough. I say this plainly because I know the brief asks me to explain 
    - A second engine, an offline keyword retriever, exists so the project still runs with no key.
 2. **Use the real API.** An early version was heading towards a stub model because no key was set. We changed
    course to use the real Anthropic API, which made the model the main engine and let us actually measure it
-   (37/37 on three runs) instead of only describing how a model "would plug in". The key lives only in the
+   (no wrong answers across three runs of 37 questions) instead of only describing how a model "would plug in". The key lives only in the
    git-ignored `.env`.
 3. **Choose the extras deliberately.** The brief says one well-reasoned idea beats several half-built ones.
    So we strengthened the core first (a harder evaluation, a log of questions the guide could not answer) and
@@ -75,6 +75,11 @@ not good enough. I say this plainly because I know the brief asks me to explain 
 - In my 15 awkward questions the model answered "Is it available in Hindi?" with "No". The guide only says the
   course is taught in English, so "No" is a small inference beyond the text. I left it and note it here.
 
+- **The second review found mistakes in my own README**: a claim that the hard questions include prompt injection
+  (they do not), a token figure that was stale after the prompt grew, and a prompt rule ("do not say No unless the
+  guide does") that the model does not reliably follow. I corrected the claims and added a script that reproduces
+  the token numbers; the model behaviour is documented as a known limit, not hidden. It also caught that the chat
+  could not use the enrolment date, which I then wired in.
 - **The independent reviewer found real problems that the AI and I had missed.** I reproduced four of them
   before fixing: a string `"false"` passed the guard as `covered`; the same string made the web page treat the
   extension as used; quoted keys in `.env` kept their quotes; and an API outage counted as a pass on the
