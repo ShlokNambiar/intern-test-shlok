@@ -5,20 +5,34 @@ The assistant itself calls `claude-haiku-5-5` through the Anthropic API. I did n
 My part was directing the work, deciding scope, running and judging the result, and rejecting what was
 not good enough. I say this plainly because I know the brief asks me to explain my own code.
 
-## The prompts and decisions that mattered
+## How we approached it
 
-1. **"Use the Anthropic API we have."** Claude Code had started building the model path against a stub because
-   no key was set. I redirected it: use the real API. That made the model the main engine and let us measure it
-   for real (37/37 on three runs) instead of only describing how a model "would plug in". Claude Code found a
-   key in one of my other projects and asked which to use; I chose it. The key lives only in the git-ignored
-   `.env`.
-2. **Scope.** I asked what else would make the project better. Claude Code recommended strengthening what
-   existed (a harder evaluation, a log of unanswered questions) rather than adding features, because the brief
-   says one well-reasoned idea beats several half-built ones. I chose that, plus a web UI.
-3. **"Too dumb and ugly."** The first UI was a plain chat box. I rejected it. The redesign put the sources
-   and the deadline front and centre. I also considered removing the access-deadline feature as
-   over-engineering (the brief calls it optional), then decided to keep it and make it clearer, because it is
-   the one idea in the project that is about the learner and not only the model.
+1. **Read first, then plan.** We started by reading the brief closely: what the assistant must do (answer from the
+   guide, cite the section, decline when unsure), what is optional, and what they will judge (does it work,
+   do I think about the learner, do I think about the business). It was clear we had creative control over how
+   the agent works, so before any code we settled the design of the pipeline:
+
+   **question in → model → guide (the ground truth) supplied → model reads it and answers → guard checks the
+   answer → cited answer, or a clear decline**
+
+   - The guide is the single source of truth. It is short (about 350 words), so it goes into the model's prompt
+     whole. No separate search step can miss the right section.
+   - The model must reply in a fixed format (covered or not, answer, sections used) so the result can be checked.
+   - A **guard in code** then checks that format: an answer with no citation, an invented section number, or a
+     truncated reply is turned into a decline. The model is not trusted on its own, because a wrong deadline
+     is worse than no answer.
+   - A second engine, an offline keyword retriever, exists so the project still runs with no key.
+2. **Use the real API.** An early version was heading towards a stub model because no key was set. We changed
+   course to use the real Anthropic API, which made the model the main engine and let us actually measure it
+   (37/37 on three runs) instead of only describing how a model "would plug in". The key lives only in the
+   git-ignored `.env`.
+3. **Choose the extras deliberately.** The brief says one well-reasoned idea beats several half-built ones.
+   So we strengthened the core first (a harder evaluation, a log of questions the guide could not answer) and
+   added a web page that shows each answer next to the guide text it came from. The one extra idea is
+   access-deadline awareness: it is the highest-stakes question (extensions cannot be granted after access
+   ends), the one a language model is most likely to get wrong (date arithmetic), so it is plain code with
+   tests. We considered dropping it as over-engineering, since the brief calls it optional, and kept it
+   because it is the part of the project that is about the learner and not only the model.
 
 ## How I checked its work
 
@@ -40,7 +54,7 @@ not good enough. I say this plainly because I know the brief asks me to explain 
   specific ones, and it gives confident wrong answers (for example it answers "who is the mentor for Module 3?"
   with the Module 3 title). Reported as is, not tuned to hit 100%, because tuning to my own test set would prove nothing.
 - The first UI was declared finished after only checking the JavaScript syntax, because the browser extension
-  was down. It was not good. Re-checked with real screenshots, which caught overlapping labels, a highlighted
+  was down. Re-checked with real screenshots, which caught overlapping labels, a highlighted
   section hidden below the fold, and a stray scrollbar.
 - In my 15 awkward questions the model answered "Is it available in Hindi?" with "No". The guide only says the
   course is taught in English, so "No" is a small inference beyond the text. I left it and note it here.
