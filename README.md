@@ -7,7 +7,7 @@ Two answer engines, same interface:
 
 | Mode | How it works | Needs |
 |---|---|---|
-| `llm` | The whole guide (~350 words) goes in the prompt to Claude. Reply is JSON `{covered, answer, sections}`. A code-side **guard** declines anything uncited, citing a non-existent section, malformed, or truncated. | `ANTHROPIC_API_KEY` |
+| `llm` | The whole guide (~300 words) goes in the prompt to Claude. Reply is JSON `{covered, answer, sections}`. A code-side **guard** declines anything uncited, citing a non-existent section, malformed, or truncated. | `ANTHROPIC_API_KEY` |
 | `offline` | Keyword retriever over guide sentences (stemming, synonyms, IDF weighting) with an explicit out-of-scope list (price, refunds, credit, mentor names). | nothing |
 
 **`auto` (the default)** uses the model when a key is set. With no key it uses the offline retriever and
@@ -69,8 +69,7 @@ key facts (and no forbidden content), or it is declined. Mistakes are counted se
 | Claude (`claude-haiku-5-5`) | 3 (no fixed seed) | **46/46, 46/46, 45/46** | 0 | 0, 0, 1 |
 | Offline retriever (skips the 4 model-only cases) | 1 (deterministic) | 33/42 | 8 | 1 |
 
-An earlier version of this table showed one run with 2 API timeouts (35/37): the evaluation reports an outage as an
-error and never counts it as a pass, and nothing was wrong. This run had none. The one miss (run 3) is a needless decline on "What is the pass mark and how much does the course cost?": the model refused the whole question instead of giving the pass mark and flagging the price. That is the safe direction, and I left it in.
+The evaluation reports an API outage as an error and never counts it as a pass; this run had none. The one miss (run 3) is a needless decline on "What is the pass mark and how much does the course cost?": the model refused the whole question instead of giving the pass mark and flagging the price. That is the safe direction, and I left it in.
 
 The offline retriever's 8 failures are confident wrong answers: for example it answers "who is the mentor for
 Module 3?" with the Module 3 title, and "when will I get my certificate?" with the course overview. That is the

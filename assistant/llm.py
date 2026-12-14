@@ -1,6 +1,6 @@
 """Claude-backed answerer. Stdlib only (urllib), so there is nothing to install.
 
-The whole guide is ~350 words, so it goes in the prompt verbatim: no retrieval step that
+The whole guide is ~300 words, so it goes in the prompt verbatim: no retrieval step that
 could miss the right section. Safety comes from (1) the instructions, (2) a structured
 JSON reply, and (3) a code-side guard that rejects any answer citing a section that does
 not exist or that has no citation at all.

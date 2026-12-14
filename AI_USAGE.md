@@ -17,7 +17,7 @@ documents); the web page, feedback button and hardening were added afterwards.
    **question in → model → guide (the ground truth) supplied → model reads it and answers → guard checks the
    answer → cited answer, or a clear decline**
 
-   - The guide is the single source of truth. It is short (about 350 words), so it goes into the model's prompt
+   - The guide is the single source of truth. It is short (about 300 words), so it goes into the model's prompt
      whole. No separate search step can miss the right section.
    - The model must reply in a fixed format (covered or not, answer, sections used) so the result can be checked.
    - A **guard in code** then checks that format: an answer with no citation, an invented section number, or a

@@ -10,9 +10,8 @@ key, name it so (`kt_test_…`) to avoid triggering a rotation fire drill.
 
 **2. Lines 8 and 19: SQL injection (blocker).**
 `d["learner"]` and `d["course"]` are concatenated into the SQL. A value like `x' OR '1'='1` returns every
-learner's enrolment, and in some drivers worse. Use placeholders:
-`cur.execute("SELECT course_id, status FROM enrolments WHERE learner_id = ? ...", (d["learner"],))`.
-This is a one-line fix per function and the most important correctness/safety change after the key.
+learner's enrolment, and in some drivers worse. Use a parameterised query: put a `?` placeholder in the SQL and pass the value separately, so the
+driver treats it as data and never as SQL. This is a one-line fix per function and the most important correctness/safety change after the key.
 
 **3. Lines 32–33: `except: pass` hides every failure in `notify` (high).**
 If the mail API is down, the key is wrong (see 1) or the network fails, the learner is never told and
@@ -26,8 +25,8 @@ the caller can act on.
   added or reordered. Select named columns, or use `sqlite3.Row`.
 - Filtering `status == "active"` in Python (lines 12, 23) fetches rows you throw away; put
   `AND status = 'active'` in the query. It's also faster with an index.
-- A new connection is opened per call (6, 17) and never closed. Use `with sqlite3.connect(...) as conn`
-  (or a shared connection/pool) and close it. The DB path is hard-coded; make it configuration.
+- A new connection is opened per call (6, 17) and never closed. Close it explicitly (for example with
+  `contextlib.closing`, since sqlite3's own `with` block commits but does not close) or share one connection. The DB path is hard-coded; make it configuration.
 
 **5. Lines 5 and 16: naming and duplication (medium).**
 `get`, `get2` and the parameter `d` don't say what they do, and the two functions are near copies.
