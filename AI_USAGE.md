@@ -42,9 +42,10 @@ not good enough. I say this plainly because I know the brief asks me to explain 
 2. *"OK, these, and UI?"* My answer after Claude Code listed what could improve the project and recommended
    against piling on features (the brief says one well-reasoned idea beats several half-built ones). I picked a
    harder evaluation, the question log and a web page, and nothing else.
-3. *"Act like Manu, who will check this project. Spawn a subagent with no memory or context of this, and ask
-   it to check this project as if it was Manu from Kintric and find flaws."* A fresh reviewer agent got only the
-   brief and the repo. Its findings, which I verified before fixing (see below), changed the code.
+3. Asking for a **separate, unbiased review of the codebase** from a fresh agent with no memory or context of the
+   project, to find flaws and help us make it better. It got only the brief and the repo. Its findings, which I
+   verified before fixing (see below), changed the code. After the fixes we ran a second fresh review to measure
+   the improvement.
 
 ## How I checked its work
 
@@ -54,8 +55,9 @@ not good enough. I say this plainly because I know the brief asks me to explain 
   fake API, the date maths, the web handler, the log.
 - Cloned the repo into a fresh folder with no `.env` and ran the README commands as a reviewer would.
 - Screenshots of the UI in Chrome in four states (no date, normal, amber, ended).
-- **An independent review.** A separate agent with no context played the Kintric tech lead, cloned the repo
-  fresh, wrote its own 25+ attack questions and read the code and documents for false claims.
+- **Independent reviews.** A separate agent with no context cloned the repo fresh, wrote its own 25+ attack
+  questions, ran the tests and evaluation, and checked the code and the documents for false claims. We ran it
+  once to find problems and again after the fixes.
 - Asked 15 awkward questions by hand ("can I pause?", "is it in Hindi?", "what if I fail the project twice?").
 
 ## What the AI got wrong, and how it was noticed
