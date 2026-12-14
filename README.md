@@ -35,13 +35,15 @@ python -m assistant.qlog                  # what could the guide not answer yet?
 **Web page.** One HTML file, no build step, localhost only. Three parts: an **access window** (enter your
 enrolment date: a big "days of access left" number and 16 week-blocks, 12 for access and 4 hatched for the optional
 extension, with a Today marker; green normally, amber with a nudge in the last 14 days, grey once access has ended); the **conversation**, where each answer is badged "From the guide" or "Not in the
-guide" and carries a clickable source tag (a partly answerable question gets a "not covered by the guide" note; an
+guide" and carries a clickable source tag and a one-click **👍 / 👎 "was this right?"** (a partly answerable question gets a "not covered by the guide" note; an
 offline-engine answer is labelled as less accurate); and the **guide itself** on the right, where the cited section lights
 up so the learner can check the answer against the text. The layout adapts to narrow screens (checked down to about 500 px in Chrome only).
 
 **Question log.** Every question is appended to `logs/questions.jsonl` (git-ignored; no identity stored).
 `python -m assistant.qlog` lists the declines and the partly answered questions, which are the guide's gaps, and
-reports the real average tokens and cost per answer from use. Example from my own testing:
+reports the real average tokens and cost per answer from use. The 👍 / 👎 votes go to `logs/feedback.jsonl`, tied to
+the logged answer by an id, and the report lists thumbs-down answers first so a reviewer sees what a learner flagged.
+(The feedback endpoint accepts only a known id and "up"/"down", and has the same origin checks as the ask endpoint.) Example from my own testing:
 "what happens if I fail both attempts?" is declined because the *guide* is silent, so the fix is a line of guide
 text, not a better model.
 

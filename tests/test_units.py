@@ -139,6 +139,74 @@ class ContextAndGuardTests(unittest.TestCase):
         self.assertNotIn("course team", retrieval.DECLINE)
 
 
+class FeedbackTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from assistant import qlog, retrieval
+        self.qlog = qlog
+        d = Path(tempfile.mkdtemp())
+        self.log, self.fb = d / "q.jsonl", d / "f.jsonl"
+        self.rid = qlog.record("when are office hours", retrieval.answer("when are office hours"), "offline", self.log)
+
+    def test_record_returns_a_12_char_id_and_stores_the_answer(self):
+        import json
+        self.assertRegex(self.rid, r"^[0-9a-f]{12}$")
+        row = json.loads(self.log.read_text(encoding="utf-8").splitlines()[0])
+        self.assertEqual(row["id"], self.rid); self.assertIn("Thursday", row["answer"])
+
+    def test_valid_vote_is_stored(self):
+        self.assertTrue(self.qlog.record_feedback(self.rid, "down", self.fb, self.log))
+        self.assertEqual(len(self.fb.read_text(encoding="utf-8").splitlines()), 1)
+
+    def test_bad_vote_unknown_id_and_junk_are_rejected_and_nothing_is_written(self):
+        for rid, vote in ((self.rid, "sideways"), ("aaaaaaaaaaaa", "up"), ("../../etc", "up"), (None, "up"), (123, "up"), (self.rid, None)):
+            self.assertFalse(self.qlog.record_feedback(rid, vote, self.fb, self.log), (rid, vote))
+        self.assertFalse(self.fb.exists())
+
+    def test_report_lists_thumbs_down_with_the_answer(self):
+        self.qlog.record_feedback(self.rid, "down", self.fb, self.log)
+        r = self.qlog.report(self.log, self.fb)
+        self.assertIn("1 thumbs down", r); self.assertIn("when are office hours", r); self.assertIn("Thursday", r)
+
+
+class FeedbackEndpointTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile, threading
+        from http.server import ThreadingHTTPServer
+        from pathlib import Path
+        from assistant import qlog, retrieval, web
+        d = Path(tempfile.mkdtemp())
+        self.old = (qlog.LOG, qlog.FEEDBACK)
+        qlog.LOG, qlog.FEEDBACK = d / "q.jsonl", d / "f.jsonl"          # never touch the real logs
+        self.rid = qlog.record("q", retrieval.answer("office hours"), "offline")
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), web.make_handler("offline", log=True))
+        self.port = self.srv.server_port
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        from assistant import qlog
+        self.srv.shutdown(); qlog.LOG, qlog.FEEDBACK = self.old
+
+    def post(self, body, headers=None):
+        import json, urllib.request, urllib.error
+        h = {"Content-Type": "application/json"}; h.update(headers or {})
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}/api/feedback", data=json.dumps(body).encode(), headers=h, method="POST")
+        try:
+            with urllib.request.urlopen(req) as r: return r.status
+        except urllib.error.HTTPError as e: return e.code
+
+    def test_good_vote_ok(self): self.assertEqual(self.post({"id": self.rid, "vote": "up"}), 200)
+    def test_unknown_id_is_400(self): self.assertEqual(self.post({"id": "0" * 12, "vote": "up"}), 400)
+    def test_bad_vote_is_400(self): self.assertEqual(self.post({"id": self.rid, "vote": "meh"}), 400)
+    def test_foreign_origin_is_403(self): self.assertEqual(self.post({"id": self.rid, "vote": "up"}, {"Origin": "http://evil.example"}), 403)
+    def test_ask_answer_carries_an_id_that_feedback_accepts(self):
+        import json, urllib.request
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}/api/ask", data=b'{"question":"office hours"}', headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req) as r: rid = json.load(r)["id"]
+        self.assertRegex(rid, r"^[0-9a-f]{12}$"); self.assertEqual(self.post({"id": rid, "vote": "down"}), 200)
+
+
 class ServerTests(unittest.TestCase):
     def setUp(self):
         import threading

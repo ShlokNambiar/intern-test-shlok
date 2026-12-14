@@ -1,5 +1,6 @@
 """Tiny web UI + JSON API, stdlib only.   python -m assistant.web  ->  http://127.0.0.1:8000
 
+POST /api/feedback {"id": "<id from the answer>", "vote": "up"|"down"}
 POST /api/ask  {"question": "...", "enrolled": "YYYY-MM-DD" (optional), "extension_used": bool}
 GET  /api/access?enrolled=YYYY-MM-DD -> timeline data for the access bar
 GET  /api/guide -> {"§1": "text", ...}   (so the page can show the source a citation points to)
@@ -10,7 +11,7 @@ from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
-from . import cli, deadline, llm
+from . import cli, deadline, llm, qlog
 from .guide import load_sections, load_titles
 
 PAGE = Path(__file__).with_name("index.html")
@@ -43,7 +44,7 @@ def handle_ask(body: dict, mode: str = "auto", log: bool = True) -> dict:
             banner_error = "Enrolment date should look like 2026-09-20."
     ans = cli.ask(q, mode, log=log, context=context)
     out = {"covered": ans.covered, "text": ans.text, "sections": ans.sections, "engine": ans.engine,
-           "not_covered": ans.not_covered}
+           "not_covered": ans.not_covered, "id": ans.log_id}
     if banner:
         out["banner"] = banner
     if banner_error:
@@ -85,7 +86,7 @@ def make_handler(mode, log=True):
             return self.headers.get("Host") in ok_hosts and (origin is None or origin in {f"http://{h}" for h in ok_hosts})
 
         def do_POST(self):
-            if self.path != "/api/ask":
+            if self.path not in ("/api/ask", "/api/feedback"):
                 return self._send(404, {"error": "not found"})
             if not self._local_only():
                 return self._send(403, {"error": "forbidden"})
@@ -98,6 +99,9 @@ def make_handler(mode, log=True):
                 body = json.loads(self.rfile.read(min(n, 16384)) or b"{}")
                 if not isinstance(body, dict):
                     return self._send(400, {"error": "body must be a JSON object"})
+                if self.path == "/api/feedback":
+                    ok = qlog.record_feedback(body.get("id"), body.get("vote"))
+                    return self._send(200 if ok else 400, {"ok": ok})
                 self._send(200, handle_ask(body, mode, log))
             except (json.JSONDecodeError, ValueError):
                 self._send(400, {"error": "bad request"})

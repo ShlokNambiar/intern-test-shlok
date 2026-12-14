@@ -66,6 +66,7 @@ class Answer:
     reason: str = ""
     engine: str = ""
     not_covered: str = ""   # part of a mixed question the guide cannot answer
+    log_id: str = ""        # id of the logged row, so feedback can point at this answer
     usage: dict = field(default_factory=dict)   # tokens used by the model call, if any
 
 

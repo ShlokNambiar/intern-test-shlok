@@ -24,8 +24,9 @@ deflected × ₹15 ≈ ₹60,000 saved, against ≈ ₹1,300 of model cost and (
 **₹57,000 a month net**. If only 20% deflect, about ₹27,000. Declines and partial answers still reach a person,
 and the real running cost is review time, not tokens.
 
-**4. What happens when it is wrong?** Detection: every answer shows its section so learners can check it; I log
-every question and which section answered it (built: `python -m assistant.qlog`), and a person reviews a weekly
+**4. What happens when it is wrong?** Detection: every answer shows its section so learners can check it, and has a 👍 / 👎
+"was this right?" button (built; thumbs-downs are listed first in `python -m assistant.qlog`); I log every question and
+answer, and a person reviews a weekly
 random sample plus every decline and partial answer; alert if the decline rate jumps (the guide changed or the
 model drifted). The guard rejects uncited, malformed or truncated answers, but it checks form, not truth, so the
 human sample is the real safety net. Response: wrong answer on a high-stakes topic → fix the guide or prompt the

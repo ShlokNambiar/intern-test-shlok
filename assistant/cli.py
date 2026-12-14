@@ -25,7 +25,7 @@ def ask(question: str, mode: str, log: bool = True, context: str = ""):
         engine, ans = "offline", retrieval.answer(question)
     ans.engine = engine
     if log:
-        qlog.record(question, ans, engine)
+        ans.log_id = qlog.record(question, ans, engine)
     return ans
 
 
