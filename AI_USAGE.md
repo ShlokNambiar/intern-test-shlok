@@ -25,6 +25,11 @@ Anthropic API. I gave it the exercise PDF and directed, reviewed, and decided.
 - The first draft of the model-based eval hung on a timeout and crashed the whole run; I made API errors count as a failed case
   and added retries.
 
+- Second round (UI, bigger eval, logging): the browser extension was not connected, so the **web page was never
+  checked visually**. I only syntax-checked its JavaScript and tested the API with curl and unit tests. Say so
+  rather than claim it looks right. The expanded eval also exposed that the offline fallback gives confident
+  wrong answers (7 of 37); I reported that instead of tuning it.
+
 **What I wrote or changed by hand.** *[Shlok: fill this in before submitting. Be specific, e.g. which
 decisions you made: the 14-day nudge threshold, decline-over-guess policy, the business-note numbers and
 assumptions, edits to REVIEW.md. You'll be asked to walk through the code in interview, so read
