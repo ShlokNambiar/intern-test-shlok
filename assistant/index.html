@@ -17,28 +17,41 @@ header{flex-wrap:wrap;display:flex;align-items:baseline;justify-content:space-be
 h1{font:400 34px/1.1 var(--serif);margin:4px 0 0;letter-spacing:-.015em}
 .pill{font:12px var(--sans);color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:5px 11px;white-space:nowrap}
 
-/* access strip */
-.access{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 20px 14px;margin-bottom:22px}
-.access-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+/* access window */
+.access{display:grid;grid-template-columns:210px 1fr;gap:28px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:20px 24px 18px;margin-bottom:22px}
+.hero{border-right:1px solid var(--line);padding-right:24px;display:flex;flex-direction:column;justify-content:center}
+.big{font:400 80px/.9 var(--serif);letter-spacing:-.035em;color:var(--green);transition:color .3s}
+.big-l{font:600 11px/1.4 var(--sans);color:var(--mute);margin-top:10px;text-transform:uppercase;letter-spacing:.1em}
+.access.warn .big{color:var(--amber)}
+.access.ended .big{color:var(--mute);font-size:46px;padding:14px 0 6px}
+.access.ghost .big{color:#c5beab}
+.viz{min-width:0}
+.viz-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:30px}
 .access-title{font:600 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .access label{font:13px var(--sans);color:var(--mute);display:flex;align-items:center;gap:8px}
 input[type=date]{font:13px var(--sans);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:3px;padding:6px 8px}
-.bar{position:relative;height:14px;margin:28px 0 58px}
-.track{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(6.25% - 1px),var(--line) calc(6.25% - 1px) 6.25%);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.seg{position:absolute;top:0;bottom:0}
-.seg.main{background:var(--green);left:0;width:75%}
-.seg.ext{left:75%;width:25%;background:repeating-linear-gradient(135deg,var(--green2) 0 6px,transparent 6px 12px);border:1px dashed #9fbfb2}
-.bar.ghost .seg.main{background:var(--green2)}
-.bar.ghost .seg.ext{opacity:.5}
-.marker{position:absolute;top:-10px;bottom:-10px;width:2px;background:var(--ink);transition:left .5s ease}
-.marker span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font:600 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;background:var(--paper);padding:0 4px}
-.tick{position:absolute;top:100%;margin-top:7px;font:11px var(--sans);color:var(--mute);transform:translateX(-50%);white-space:nowrap}
-.tick.l{transform:none}.tick.r{transform:translateX(-100%)}
-.tick b{display:block;color:var(--ink);font-weight:600}
-.access-msg{font:15px/1.5 var(--serif);margin:0}
+.weeks,.braces{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px}
+.weeks{height:34px}
+.wk{position:relative;border-radius:2px;background:var(--green2);border:1px solid #b6d1c4}
+.wk .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green);transition:width .6s ease}
+.wk.ext{background:repeating-linear-gradient(135deg,#e4eee8 0 5px,transparent 5px 10px);border:1px dashed #a9c4b7}
+.access.warn .wk:not(.ext){background:var(--amber2);border-color:#e3bd8a}
+.access.warn .wk .fill{background:var(--amber)}
+.access.ended .wk{background:#e2dccd;border-color:#d0c8b3}
+.access.ended .wk .fill{background:#a8a08a}
+.access.ended .wk.ext{background:transparent;opacity:.5}
+.access.ghost .wk{opacity:.55}
+.mk{position:absolute;top:-10px;bottom:-10px;width:2px;background:var(--ink);z-index:2;margin-left:-1px}
+.mk span{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font:700 10px var(--sans);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.braces{margin-top:12px}
+.brace{border-top:2px solid var(--ink);padding-top:7px;font:12px/1.35 var(--sans);color:var(--mute)}
+.brace b{display:block;color:var(--ink);font-weight:600;font-size:13px}
+.brace.main{grid-column:1/13}
+.brace.ext{grid-column:13/17;border-top:2px dashed #a9c4b7}
+.access-msg{font:16px/1.5 var(--serif);margin:16px 0 0}
 .access-msg.nudge{color:var(--amber)}
 .access-msg.empty{color:var(--mute);font-style:italic}
-.nudge-bar .seg.main{background:var(--amber)}
+.access-msg .cite{margin-left:8px;vertical-align:1px}
 
 /* two panes */
 .panes{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;flex:1;min-height:0;padding-bottom:0}
@@ -69,7 +82,7 @@ form button{font:600 14px var(--sans);background:var(--ink);color:var(--paper);b
 form button:disabled{opacity:.45;cursor:default}
 
 /* guide pane */
-.guide{overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#c9c0aa transparent;align-self:start;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;border-left:1px solid var(--line);padding:2px 0 24px 26px}
+.guide{scrollbar-width:thin;scrollbar-color:#c9c0aa transparent;align-self:start;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;overflow-x:hidden;border-left:1px solid var(--line);padding:2px 0 24px 26px}
 .guide h3{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:0 0 4px}
 .guide .note{font:13px var(--sans);color:var(--mute);margin:0 0 14px}
 .sec{padding:10px 10px 12px;margin:0 -10px 4px;border-radius:3px;transition:background .3s}
@@ -92,7 +105,9 @@ footer{font:12px var(--sans);color:var(--mute);padding:12px 0 18px;border-top:1p
 @media (max-width:900px){
   .wrap{padding:18px 16px 0}.panes{grid-template-columns:1fr}
   .guide{position:static;max-height:none;border-left:0;border-top:1px solid var(--line);padding:18px 0}
-  h1{font-size:28px}.bar{margin-bottom:62px}.pill{display:none}
+  h1{font-size:28px}.pill{display:none}
+  .access{grid-template-columns:1fr;gap:16px}.hero{border-right:0;border-bottom:1px solid var(--line);padding:0 0 14px;flex-direction:row;align-items:baseline;gap:14px}
+  .big{font-size:56px}.access.ended .big{font-size:34px;padding:0}.brace{font-size:11px}
   .sec{margin:0 0 4px}.access{padding:14px 14px 12px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -103,17 +118,15 @@ footer{font:12px var(--sans);color:var(--mute);padding:12px 0 18px;border-top:1p
   <span class="pill">Answers only from the guide · always cited</span>
 </header>
 
-<section class="access" aria-label="Your access window">
-  <div class="access-top">
-    <span class="access-title">Your access window</span>
-    <label for="enrolled">Enrolled on <input type="date" id="enrolled"></label>
+<section class="access ghost" id="access" aria-label="Your access window">
+  <div class="hero"><div class="big" id="big">–</div><div class="big-l" id="bigl">days of access left</div></div>
+  <div class="viz">
+    <div class="viz-top"><span class="access-title">Your access window</span>
+      <label for="enrolled">Enrolled on <input type="date" id="enrolled"></label></div>
+    <div class="weeks" id="weeks"></div>
+    <div class="braces"><div class="brace main" id="b1"></div><div class="brace ext" id="b2"></div></div>
+    <p class="access-msg empty" id="amsg">Add your enrolment date to see when your access ends, and whether you can still extend.</p>
   </div>
-  <div class="bar ghost" id="bar">
-    <div class="track"></div><div class="seg main"></div><div class="seg ext"></div>
-    <div class="marker" id="marker" hidden><span>Today</span></div>
-    <div id="ticks"></div>
-  </div>
-  <p class="access-msg empty" id="amsg">Add your enrolment date to see when your access ends, and whether you can still extend.</p>
 </section>
 
 <div class="panes">
@@ -168,24 +181,34 @@ function highlight(secs){
 /* ---------- suggestions ---------- */
 SUGG.forEach(s=>{const li=el("li"),b=el("button",null,s);b.type="button";b.onclick=()=>ask(s);li.append(b);$("sugg").append(li)});
 
-/* ---------- access bar ---------- */
+/* ---------- access window ---------- */
 const fmt=d=>new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function brace(node,title,sub){node.replaceChildren(el("b",null,title),document.createTextNode(sub))}
 async function drawAccess(){
-  const v=$("enrolled").value, bar=$("bar"), msg=$("amsg");
-  $("ticks").replaceChildren();
-  if(!v){bar.className="bar ghost";$("marker").hidden=true;msg.className="access-msg empty";
-    msg.textContent="Add your enrolment date to see when your access ends, and whether you can still extend.";return}
-  const r=await fetch("/api/access?enrolled="+encodeURIComponent(v));
-  const d=await r.json();
+  const v=$("enrolled").value,A=$("access"),W=$("weeks"),msg=$("amsg");
+  W.replaceChildren();
+  const cells=[];for(let i=0;i<16;i++){const c=el("div","wk"+(i>=12?" ext":""));c.append(el("div","fill"));W.append(c);cells.push(c)}
+  if(!v){
+    A.className="access ghost";$("big").textContent="–";$("bigl").textContent="days of access left";
+    brace($("b1"),"12 weeks of access","from your enrolment date");brace($("b2"),"+4 weeks","if you extend");
+    msg.className="access-msg empty";msg.textContent="Add your enrolment date to see when your access ends, and whether you can still extend.";return}
+  const r=await fetch("/api/access?enrolled="+encodeURIComponent(v));const d=await r.json();
   if(d.error){msg.className="access-msg empty";msg.textContent=d.error;return}
-  const t0=new Date(d.enrolled).getTime();
-  const pos=x=>Math.max(0,Math.min(1,(new Date(x).getTime()-t0)/DAY/TOTAL_DAYS))*100;
-  bar.className="bar"+(d.nudge?" nudge-bar":"");
-  const m=$("marker");m.hidden=false;m.style.left=pos(d.today)+"%";
-  const tick=(x,label,cls)=>{const t=el("div","tick "+(cls||""));t.style.left=pos(x)+"%";t.append(el("b",null,label),document.createTextNode(fmt(x)));$("ticks").append(t)};
-  tick(d.enrolled,"Enrolled","l");tick(d.access_ends,"Access ends");tick(d.extension_ends,"If extended","r");
+  const e=(new Date(d.today)-new Date(d.enrolled))/DAY;                 // days since enrolment
+  for(let i=0;i<12;i++)cells[i].firstChild.style.width=clamp((e-7*i)/7,0,1)*100+"%";
+  const idx=clamp(Math.floor(e/7),0,15), mk=el("div","mk");              // marker sits inside today's week
+  mk.style.left=(e>=112?100:clamp((e-7*idx)/7,0,1)*100)+"%";mk.append(el("span",null,"Today"));cells[idx].append(mk);
+  A.className="access"+(d.ended?" ended":d.nudge?" warn":"");
+  if(d.ended){$("big").textContent="Ended";$("bigl").textContent="access ended "+fmt(d.access_ends)}
+  else{$("big").textContent=d.days_left;$("bigl").textContent=(d.days_left===1?"day":"days")+" of access left"}
+  brace($("b1"),"12 weeks of access","enrolled "+fmt(d.enrolled)+"  ·  ends "+fmt(d.access_ends));
+  brace($("b2"),"+4 weeks","if extended · "+fmt(d.extension_ends));
   msg.className="access-msg"+(d.nudge?" nudge":"");
-  msg.textContent=d.message.replace(/\s*\((§\d+)\)/g,"");
+  msg.textContent=d.ended?"Extensions can't be granted after access has ended."
+    :d.nudge?"Heads up: request your one 4-week extension through the Help button now. It has to be before access ends."
+    :"You can request one 4-week extension through the Help button, any time before your access ends.";
+  const c=el("button","cite","§5 · Access and extensions");c.type="button";c.onclick=()=>highlight(["§5"]);msg.append(c);
 }
 $("enrolled").onchange=()=>{try{localStorage.setItem("enrolled",$("enrolled").value)}catch(e){}drawAccess()};
 try{$("enrolled").value=localStorage.getItem("enrolled")||""}catch(e){}

@@ -30,9 +30,9 @@ python -m assistant.qlog                  # what could the guide not answer yet?
 
 `.env` is git-ignored. The only variable you must set is `ANTHROPIC_API_KEY`.
 
-**Web page.** One HTML file, no build step, localhost only. Three parts: an **access timeline** (enter your
-enrolment date: it draws the 12-week window, today, and the optional 4-week extension, and turns amber with a
-nudge in the last 14 days); the **conversation**, where each answer is badged "From the guide" or "Not in the
+**Web page.** One HTML file, no build step, localhost only. Three parts: an **access window** (enter your
+enrolment date: a big "days of access left" number and 16 week-blocks, 12 for access and 4 hatched for the optional
+extension, with a Today marker; green normally, amber with a nudge in the last 14 days, grey once access has ended); the **conversation**, where each answer is badged "From the guide" or "Not in the
 guide" and carries a clickable source tag; and the **guide itself** on the right, where the cited section lights
 up so the learner can check the answer against the text. Works down to phone width.
 
