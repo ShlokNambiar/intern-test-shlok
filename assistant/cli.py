@@ -13,7 +13,7 @@ def ask(question: str, mode: str, log: bool = True, context: str = ""):
                 raise
             if os.environ.get("ANTHROPIC_API_KEY"):
                 # A key is set but the call failed. The keyword fallback is less accurate (it answered
-                # 7 of 37 test questions wrongly), so do not quietly guess: say it is unavailable.
+                # 7 of 40 test questions wrongly), so do not quietly guess: say it is unavailable.
                 print(f"[llm failed: {e}]", file=sys.stderr)
                 engine, ans = "none", retrieval.Answer(
                     False, "The assistant is temporarily unavailable. Please try again in a moment.",
@@ -38,7 +38,10 @@ def main(argv=None):
     p.add_argument("--extension-used", action="store_true")
     a = p.parse_args(argv)
     llm.load_env()
-    enrolled = date.fromisoformat(a.enrolled) if a.enrolled else None
+    try:
+        enrolled = deadline.parse_date(a.enrolled) if a.enrolled else None
+    except ValueError:
+        p.error("--enrolled must be a real past date like 2026-09-20")
     banner = deadline.message(enrolled, extension_used=a.extension_used) if enrolled else ""
     if banner:
         print(banner)

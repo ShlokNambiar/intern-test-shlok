@@ -202,7 +202,7 @@ async function drawAccess(){
     brace($("b1"),ext?"12 weeks + your 4-week extension":"12 weeks of access","from your enrolment date");brace($("b2"),"+4 weeks","if you extend");
     msg.className="access-msg empty";msg.textContent="Add your enrolment date to see when your access ends, and whether you can still extend.";return}
   const r=await fetch("/api/access?enrolled="+encodeURIComponent(v)+(ext?"&ext=1":""));const d=await r.json();
-  if(d.error){msg.className="access-msg empty";msg.textContent=d.error;return}
+  if(d.error){A.className="access ghost";$("big").textContent="–";msg.className="access-msg empty";msg.textContent=d.error;return}
   const e=(new Date(d.today)-new Date(d.enrolled))/DAY;                 // days since enrolment
   for(let i=0;i<(ext?16:12);i++)cells[i].firstChild.style.width=clamp((e-7*i)/7,0,1)*100+"%";
   const idx=clamp(Math.floor(e/7),0,15), mk=el("div","mk");              // marker sits inside today's week
@@ -249,8 +249,9 @@ async function ask(q){
       const f=el("div","fb");f.append(el("span",null,"Was this right?"));
       [["up","👍","Yes, this was right"],["down","👎","No, this was wrong"]].forEach(([v,icon,label])=>{
         const b=el("button","fbb",icon);b.type="button";b.setAttribute("aria-label",label);
-        b.onclick=async()=>{try{await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:d.id,vote:v})})}catch(e){}
-          f.replaceChildren(el("span",null,"Thanks, noted."))};f.append(b)});
+        b.onclick=async()=>{let ok=false;
+          try{const r=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:d.id,vote:v})});ok=r.ok}catch(e){}
+          f.replaceChildren(el("span",null,ok?"Thanks, noted.":"Couldn't save that. Please try again later."))};f.append(b)});
       body.append(f);
     }
     highlight(d.sections);

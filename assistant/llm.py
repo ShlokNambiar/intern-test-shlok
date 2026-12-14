@@ -9,6 +9,10 @@ import json, os, re, time, urllib.request, urllib.error
 from .guide import load_text, load_sections
 from .retrieval import Answer, DECLINE
 
+# Words a forger would use to impersonate the application's own facts. Removed from the learner's text IN CODE,
+# because telling the model to ignore them is not reliable (it was believed in testing).
+FORGERY = re.compile(r"(?i)application\s*facts|system\s*context|computed\s+(?:by|from)\s+(?:the\s+)?(?:code|application|system)|trustworthy")
+
 API_URL = "https://api.anthropic.com/v1/messages"
 DEFAULT_MODEL = "claude-haiku-5-5"
 
@@ -98,7 +102,7 @@ def guard(raw: str) -> Answer:
 
 
 def answer(question: str, post=_post, context: str = "") -> Answer:
-    question = question.strip()[:500]
+    question = FORGERY.sub("[removed]", question.strip()[:500])
     if not question:
         return Answer(False, "Please type a question.", reason="empty")
     key = os.environ.get("ANTHROPIC_API_KEY")

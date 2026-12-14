@@ -17,6 +17,8 @@ def grade(case, ans):
     if case.get("decline"):
         return (True, "ok", "declined") if not ans.covered else (False, "wrong_answer", f"answered a should-decline question: {ans.text}")
     if not ans.covered:
+        if case.get("decline_ok"):       # declining is an acceptable, safe answer for this adversarial case
+            return True, "ok", "declined (acceptable for this case)"
         return False, "needless_decline", "declined a covered question"
     if not set(case["sections"]) <= set(ans.sections):
         return False, "wrong_answer", f"cited {ans.sections}, expected {case['sections']}"

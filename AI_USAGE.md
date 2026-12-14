@@ -25,7 +25,7 @@ not good enough. I say this plainly because I know the brief asks me to explain 
    - A second engine, an offline keyword retriever, exists so the project still runs with no key.
 2. **Use the real API.** An early version was heading towards a stub model because no key was set. We changed
    course to use the real Anthropic API, which made the model the main engine and let us actually measure it
-   (no wrong answers across three runs of 43 questions) instead of only describing how a model "would plug in". The key lives only in the
+   (no wrong answers across three runs of 46 questions) instead of only describing how a model "would plug in". The key lives only in the
    git-ignored `.env`.
 3. **Choose the extras deliberately.** The brief says one well-reasoned idea beats several half-built ones.
    So we strengthened the core first (a harder evaluation, a log of questions the guide could not answer) and
@@ -49,7 +49,7 @@ not good enough. I say this plainly because I know the brief asks me to explain 
 
 ## How I checked its work
 
-- Evaluation of 43 questions (11 must be declined), run **three times** against the model, because it has no
+- Evaluation of 46 questions (11 must be declined), run **three times** against the model, because it has no
   fixed seed. Mistakes counted separately: wrong answers vs needless declines.
 - Unit tests that need no network: the citation guard (rejects invented, missing or truncated answers) using a
   fake API, the date maths, the web handler, the log.
@@ -66,7 +66,7 @@ not good enough. I say this plainly because I know the brief asks me to explain 
 - One live call returned an unparseable reply that I could not reproduce. The AI's hypothesis was that the
   model's thinking tokens used up a 300-token limit and truncated the JSON; it raised the limit to 1024 and added
   a check. That is an unproven hypothesis.
-- The offline keyword retriever failed its own tests (4 of 23, then 7 of 40). Words like "certificate" outweighed
+- The offline keyword retriever failed its own tests (4 of 23, then 8 of 42). Words like "certificate" outweighed
   specific ones, and it gives confident wrong answers (for example it answers "who is the mentor for Module 3?"
   with the Module 3 title). Reported as is, not tuned to hit 100%, because tuning to my own test set would prove nothing.
 - The first UI was declared finished after only checking the JavaScript syntax, because the browser extension
@@ -104,5 +104,8 @@ The logic lives in three small files, which I will walk through in the interview
 - `assistant/retrieval.py`: the offline fallback. Scores each guide sentence against the question (stemming,
   synonyms, IDF weighting) and declines on weak matches or on topics the guide excludes (price, refunds, credit,
   mentor names).
+- `assistant/web.py` and `assistant/qlog.py`: the small web server (localhost only; checks the Host and Origin
+  headers, requires JSON, caps body size, times out slow clients) and the question and feedback log with its
+  report. These are the files where the reviews found the most issues.
 - `assistant/deadline.py`: the access-window date arithmetic (12 weeks, one 4-week extension before access ends),
   which is code with unit tests and not model output.

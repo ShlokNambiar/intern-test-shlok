@@ -12,6 +12,16 @@ EXTENSION_WEEKS = 4    # §5, one extension only
 NUDGE_DAYS = 14        # our product choice, not from the guide
 
 
+def parse_date(value) -> date:
+    """Strict YYYY-MM-DD, a sane range, not in the future. Anything else is a ValueError."""
+    if not isinstance(value, str):
+        raise ValueError("date must be a string")
+    d = date.fromisoformat(value)
+    if not 2000 <= d.year <= 2100 or d > date.today():
+        raise ValueError("date out of range (cannot enrol in the future)")
+    return d
+
+
 def access_status(enrolled: date, today: date | None = None, extension_used: bool = False) -> dict:
     today = today or date.today()
     base_end = enrolled + timedelta(weeks=ACCESS_WEEKS)
@@ -28,6 +38,9 @@ def message(enrolled: date, today: date | None = None, extension_used: bool = Fa
     if s["ended"]:
         return (f"Your access ended on {end}. Extensions cannot be granted after access has ended (§5).")
     line = f"Your access ends on {end} ({s['days_left']} days left) (§5)."
+    if s["days_left"] == 0 and not extension_used:
+        return ("Today is your last day of access (§5). You can still request your one 4-week extension through the "
+                "Help button, but only today, so do it now (§5).")
     if extension_used:
         return line + " You have already used your one extension, so no further extension is possible (§5)."
     if s["can_extend"] and s["days_left"] <= NUDGE_DAYS:

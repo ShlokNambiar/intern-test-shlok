@@ -17,6 +17,11 @@ FEEDBACK = LOG_DIR / "feedback.jsonl"
 ID_RE = re.compile(r"^[0-9a-f]{12}$")
 
 
+def _clean(text: str, limit: int = 200) -> str:
+    """One printable line: drop control characters (newlines, ANSI escapes) so a logged question cannot forge report rows."""
+    return re.sub(r"[\x00-\x1f\x7f-\x9f]+", " ", str(text)).strip()[:limit]
+
+
 def _append(path: Path, row: dict) -> None:
     path.parent.mkdir(exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
@@ -45,6 +50,8 @@ def record_feedback(rid, vote, path: Path | None = None, log_path: Path | None =
         return False
     if not any(r.get("id") == rid for r in _rows(log_path or LOG)):
         return False
+    if any(v.get("id") == rid for v in _rows(path or FEEDBACK)):
+        return True                      # one vote per answer: repeats are accepted but ignored
     _append(path or FEEDBACK, {"id": rid, "vote": vote, "t": time.strftime("%Y-%m-%dT%H:%M:%S")})
     return True
 
@@ -75,14 +82,14 @@ def report(path: Path | None = None, feedback_path: Path | None = None) -> str:
         if down:
             out.append("Answers a learner marked wrong (review these first):")
             for r in down:
-                out.append(f"  - Q: {r['q'].strip()}\n    A: {r.get('answer', '')[:200]}")
+                out.append(f"  - Q: {_clean(r['q'])}\n    A: {_clean(r.get('answer', ''))}")
     out.append("\nQuestions the guide could not answer (candidates for new guide text or a human):")
-    for q, n in Counter(r["q"].strip().lower() for r in declined).most_common():
+    for q, n in Counter(_clean(r["q"]).lower() for r in declined).most_common():
         out.append(f"  {n}x  {q}")
     if partial:
         out.append("\nPartly answered (the guide is missing this part):")
         for r in partial:
-            out.append(f"  - {r['q'].strip()}  ->  missing: {r['not_covered']}")
+            out.append(f"  - {_clean(r['q'])}  ->  missing: {_clean(r['not_covered'])}")
     return "\n".join(out)
 
 

@@ -12,20 +12,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from . import cli, deadline, llm, qlog
+from .deadline import parse_date
 from .guide import load_sections, load_titles
 
 PAGE = Path(__file__).with_name("index.html")
 MAX_Q = 500
-
-
-def parse_date(value) -> date:
-    """Strict YYYY-MM-DD within a sane range; anything else is a ValueError."""
-    if not isinstance(value, str):
-        raise ValueError("date must be a string")
-    d = date.fromisoformat(value)
-    if not 2000 <= d.year <= 2100 or d > date.today():
-        raise ValueError("date out of range (cannot enrol in the future)")
-    return d
 
 
 def handle_ask(body: dict, mode: str = "auto", log: bool = True) -> dict:
@@ -54,6 +45,7 @@ def handle_ask(body: dict, mode: str = "auto", log: bool = True) -> dict:
 
 def make_handler(mode, log=True):
     class H(BaseHTTPRequestHandler):
+        timeout = 10        # a client that sends too little, too slowly, cannot hold a thread forever
         def _send(self, code, payload, ctype="application/json"):
             data = payload if isinstance(payload, bytes) else json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
@@ -66,7 +58,7 @@ def make_handler(mode, log=True):
         def do_GET(self):
             if self.path in ("/", "/index.html"):
                 self._send(200, PAGE.read_bytes(), "text/html")
-            elif self.path.startswith("/api/access"):
+            elif urlparse(self.path).path == "/api/access":
                 try:
                     q = parse_qs(urlparse(self.path).query)
                     self._send(200, deadline.timeline(parse_date(q.get("enrolled", [""])[0]),
