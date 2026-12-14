@@ -30,9 +30,11 @@ python -m assistant.qlog                  # what could the guide not answer yet?
 
 `.env` is git-ignored. The only variable you must set is `ANTHROPIC_API_KEY`.
 
-**Web page.** One file, no build step, localhost only. Each cited section (§3 …) is a tag you can click to read
-the exact guide text, so the learner can check the answer. Entering an enrolment date shows the deadline
-banner. Declined questions look different from answered ones.
+**Web page.** One HTML file, no build step, localhost only. Three parts: an **access timeline** (enter your
+enrolment date: it draws the 12-week window, today, and the optional 4-week extension, and turns amber with a
+nudge in the last 14 days); the **conversation**, where each answer is badged "From the guide" or "Not in the
+guide" and carries a clickable source tag; and the **guide itself** on the right, where the cited section lights
+up so the learner can check the answer against the text. Works down to phone width.
 
 **Question log.** Every question is appended to `logs/questions.jsonl` (git-ignored; no identity stored).
 `python -m assistant.qlog` lists the declines, which are the guide's gaps. Example from my own testing:

@@ -1,6 +1,7 @@
 """Tiny web UI + JSON API, stdlib only.   python -m assistant.web  ->  http://127.0.0.1:8000
 
 POST /api/ask  {"question": "...", "enrolled": "YYYY-MM-DD" (optional), "extension_used": bool}
+GET  /api/access?enrolled=YYYY-MM-DD -> timeline data for the access bar
 GET  /api/guide -> {"§1": "text", ...}   (so the page can show the source a citation points to)
 Binds to localhost only: this is a demo, not a hardened public service.
 """
@@ -8,8 +9,9 @@ import argparse, json, sys
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlparse, parse_qs
 from . import cli, deadline, llm
-from .guide import load_sections
+from .guide import load_sections, load_titles
 
 PAGE = Path(__file__).with_name("index.html")
 MAX_Q = 500
@@ -44,8 +46,15 @@ def make_handler(mode):
         def do_GET(self):
             if self.path in ("/", "/index.html"):
                 self._send(200, PAGE.read_bytes(), "text/html")
+            elif self.path.startswith("/api/access"):
+                try:
+                    q = parse_qs(urlparse(self.path).query)
+                    self._send(200, deadline.timeline(date.fromisoformat(q.get("enrolled", [""])[0])))
+                except ValueError:
+                    self._send(400, {"error": "Enrolment date should look like 2026-09-20."})
             elif self.path == "/api/guide":
-                self._send(200, load_sections())
+                t = load_titles()
+                self._send(200, {k: {"title": t.get(k, ""), "text": v} for k, v in load_sections().items()})
             else:
                 self._send(404, {"error": "not found"})
 

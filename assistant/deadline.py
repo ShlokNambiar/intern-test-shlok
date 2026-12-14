@@ -34,3 +34,16 @@ def message(enrolled: date, today: date | None = None, extension_used: bool = Fa
     elif s["can_extend"]:
         line += " You can request one 4-week extension through the Help button before then (§5)."
     return line
+
+
+def timeline(enrolled: date, today: date | None = None, extension_used: bool = False) -> dict:
+    """Everything the UI needs to draw the access bar. Dates are ISO strings."""
+    today = today or date.today()
+    st = access_status(enrolled, today, extension_used)
+    base_end = enrolled + timedelta(weeks=ACCESS_WEEKS)
+    return {"enrolled": enrolled.isoformat(), "today": today.isoformat(),
+            "access_ends": base_end.isoformat(),
+            "extension_ends": (base_end + timedelta(weeks=EXTENSION_WEEKS)).isoformat(),
+            "days_left": st["days_left"], "can_extend": st["can_extend"], "ended": st["ended"],
+            "nudge": st["can_extend"] and st["days_left"] <= NUDGE_DAYS,
+            "message": message(enrolled, today, extension_used)}

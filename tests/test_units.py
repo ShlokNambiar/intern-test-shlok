@@ -42,6 +42,11 @@ class DeadlineTests(unittest.TestCase):
     def test_last_day_can_still_extend(self):
         self.assertTrue(deadline.access_status(date(2026, 9, 20), date(2026, 12, 13))["can_extend"])
 
+    def test_timeline_for_ui(self):
+        t = deadline.timeline(date(2026, 10, 5), date(2026, 12, 14))
+        self.assertEqual((t["access_ends"], t["extension_ends"], t["days_left"], t["nudge"]),
+                         ("2026-12-28", "2027-01-25", 14, True))
+
     def test_used_extension_adds_4_weeks(self):
         self.assertEqual(deadline.access_status(date(2026, 9, 20), date(2026, 10, 1), True)["access_ends"], date(2027, 1, 10))
 

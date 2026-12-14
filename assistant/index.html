@@ -1,83 +1,217 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Data Literacy for Managers: course assistant</title>
+<title>Course assistant · Data Literacy for Managers</title>
 <style>
-:root{--bg:#f6f3ec;--ink:#1d2a26;--mute:#5e6b66;--card:#fffdf8;--line:#e2dccd;--accent:#1f6f5c;--warn:#a4560f;--warnbg:#fbeedc}
+:root{
+  --paper:#efe9dc; --card:#f8f4ea; --ink:#13201b; --mute:#65716b; --line:#d9d1bf;
+  --green:#0f5c4d; --green2:#d6e6dd; --amber:#b25b0c; --amber2:#f6e3c6; --mark:#f6d860;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,"Iowan Old Style",serif}
-main{max-width:720px;margin:0 auto;padding:40px 20px 80px}
-h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
-.sub{color:var(--mute);margin:0 0 28px;font-family:system-ui,sans-serif;font-size:14px}
-.enrol{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:14px system-ui,sans-serif;color:var(--mute);margin-bottom:12px}
-input[type=date],input[type=text]{font:inherit;font-family:system-ui,sans-serif;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;color:var(--ink)}
-.banner{background:var(--warnbg);border:1px solid #efd3ae;color:var(--warn);border-radius:10px;padding:12px 14px;margin-bottom:18px;font:14px/1.5 system-ui,sans-serif}
-.ask{display:flex;gap:8px}
-.ask input{flex:1;font-size:16px;padding:12px 14px}
-button{font:600 15px system-ui,sans-serif;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 20px;cursor:pointer}
-button:disabled{opacity:.5;cursor:default}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 26px}
-.chip{font:13px system-ui,sans-serif;background:transparent;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
-.chip:hover{border-color:var(--accent)}
-.msg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
-.msg .q{font:13px system-ui,sans-serif;color:var(--mute);margin-bottom:6px}
-.msg.declined{border-left:4px solid var(--warn)}
-.msg.answered{border-left:4px solid var(--accent)}
-.cites{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
-.cite{font:600 12px system-ui,sans-serif;color:var(--accent);background:#e7f1ed;border:0;border-radius:6px;padding:4px 8px;cursor:pointer}
-.src{margin-top:10px;font-size:14px;color:var(--mute);border-top:1px dashed var(--line);padding-top:10px}
-.foot{margin-top:40px;font:12px system-ui,sans-serif;color:var(--mute)}
-</style></head><body><main>
-<h1>Course assistant</h1>
-<p class="sub">Data Literacy for Managers. Answers come only from the course guide and always show where they came from.</p>
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 28px 0;min-height:100%;display:flex;flex-direction:column}
+header{flex-wrap:wrap;display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
+.kicker{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
+h1{font:400 34px/1.1 var(--serif);margin:4px 0 0;letter-spacing:-.015em}
+.pill{font:12px var(--sans);color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:5px 11px;white-space:nowrap}
 
-<div class="enrol"><label for="enrolled">Enrolled on (optional):</label>
-<input type="date" id="enrolled"><span id="enrolHint">add it to see when your access ends</span></div>
-<div id="banner" class="banner" hidden></div>
+/* access strip */
+.access{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 20px 14px;margin-bottom:22px}
+.access-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.access-title{font:600 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.access label{font:13px var(--sans);color:var(--mute);display:flex;align-items:center;gap:8px}
+input[type=date]{font:13px var(--sans);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:3px;padding:6px 8px}
+.bar{position:relative;height:14px;margin:28px 0 58px}
+.track{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(6.25% - 1px),var(--line) calc(6.25% - 1px) 6.25%);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.seg{position:absolute;top:0;bottom:0}
+.seg.main{background:var(--green);left:0;width:75%}
+.seg.ext{left:75%;width:25%;background:repeating-linear-gradient(135deg,var(--green2) 0 6px,transparent 6px 12px);border:1px dashed #9fbfb2}
+.bar.ghost .seg.main{background:var(--green2)}
+.bar.ghost .seg.ext{opacity:.5}
+.marker{position:absolute;top:-10px;bottom:-10px;width:2px;background:var(--ink);transition:left .5s ease}
+.marker span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font:600 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;background:var(--paper);padding:0 4px}
+.tick{position:absolute;top:100%;margin-top:7px;font:11px var(--sans);color:var(--mute);transform:translateX(-50%);white-space:nowrap}
+.tick.l{transform:none}.tick.r{transform:translateX(-100%)}
+.tick b{display:block;color:var(--ink);font-weight:600}
+.access-msg{font:15px/1.5 var(--serif);margin:0}
+.access-msg.nudge{color:var(--amber)}
+.access-msg.empty{color:var(--mute);font-style:italic}
+.nudge-bar .seg.main{background:var(--amber)}
 
-<form class="ask" id="f"><input type="text" id="q" maxlength="500" placeholder="Ask about deadlines, quizzes, your certificate…" autofocus autocomplete="off"><button id="go">Ask</button></form>
-<div class="chips" id="chips"></div>
-<div id="log"></div>
-<p class="foot">If the guide doesn't cover your question, the assistant says so instead of guessing. Click a section tag to read the exact guide text.</p>
-</main>
+/* two panes */
+.panes{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;flex:1;min-height:0;padding-bottom:0}
+.chat{display:flex;flex-direction:column;min-height:420px}
+.thread{flex:1;padding-bottom:16px}
+.hello h2{font:400 30px/1.15 var(--serif);margin:6px 0 16px;letter-spacing:-.01em}
+.sugg{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.sugg li button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;width:100%;padding:13px 2px;border-bottom:1px solid var(--line);cursor:pointer;font:17px var(--serif)}
+.sugg li button:hover,.sugg li button:focus-visible{color:var(--green);padding-left:8px;transition:padding .15s}
+.sugg li button:after{content:"→";font-family:var(--sans);color:var(--mute)}
+.turn{margin:0 0 26px;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.turn .q{font:italic 400 21px/1.3 var(--serif);margin:0 0 10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font:600 10px var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:2px;margin-bottom:8px}
+.badge.ok{background:var(--green2);color:var(--green)}
+.badge.no{background:var(--amber2);color:var(--amber)}
+.ans{font:18px/1.55 var(--serif);margin:0}
+.cites{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap;font:12px var(--sans);color:var(--mute)}
+.cite{all:unset;cursor:pointer;font:600 12px var(--sans);color:var(--green);border:1px solid var(--green);border-radius:2px;padding:3px 9px}
+.cite:hover,.cite:focus-visible{background:var(--green);color:#fff}
+.dots span{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--mute);animation:blink 1s infinite both}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+form{position:sticky;bottom:0;background:linear-gradient(to top,var(--paper) 78%,transparent);padding:10px 0 22px;display:flex;gap:0}
+form input{flex:1;font:17px var(--serif);padding:14px 16px;border:1px solid var(--ink);border-right:0;border-radius:3px 0 0 3px;background:#fff;color:var(--ink);outline:none}
+form input:focus{box-shadow:0 0 0 3px rgba(15,92,77,.18)}
+form button{font:600 14px var(--sans);background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:0 3px 3px 0;padding:0 22px;cursor:pointer}
+form button:disabled{opacity:.45;cursor:default}
+
+/* guide pane */
+.guide{overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#c9c0aa transparent;align-self:start;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;border-left:1px solid var(--line);padding:2px 0 24px 26px}
+.guide h3{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:0 0 4px}
+.guide .note{font:13px var(--sans);color:var(--mute);margin:0 0 14px}
+.sec{padding:10px 10px 12px;margin:0 -10px 4px;border-radius:3px;transition:background .3s}
+.sec .n{font:600 12px var(--sans);color:var(--green);letter-spacing:.04em}
+.sec .t{font:600 15px var(--sans);margin-left:8px}
+.sec p{margin:5px 0 0;font:15px/1.55 var(--serif);color:#2b3833}
+.sec.hit{background:var(--mark);box-shadow:0 0 0 1px #e3c43f}
+.sec.dim{opacity:.55}
+footer{font:12px var(--sans);color:var(--mute);padding:12px 0 18px;border-top:1px solid var(--line);margin-top:8px}
+
+@media (min-width:901px){
+  body{overflow:hidden}
+  .wrap{height:100vh}
+  .panes{overflow:hidden}
+  .chat{min-height:0;overflow:hidden}
+  .thread{overflow-y:auto;padding-right:10px;scrollbar-width:thin;scrollbar-color:#c9c0aa transparent}
+  .guide{position:static;max-height:none;height:100%;margin-bottom:0}
+  form{position:static}
+}
+@media (max-width:900px){
+  .wrap{padding:18px 16px 0}.panes{grid-template-columns:1fr}
+  .guide{position:static;max-height:none;border-left:0;border-top:1px solid var(--line);padding:18px 0}
+  h1{font-size:28px}.bar{margin-bottom:62px}.pill{display:none}
+  .sec{margin:0 0 4px}.access{padding:14px 14px 12px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+
+<header>
+  <div><div class="kicker">Data Literacy for Managers</div><h1>Ask the course guide</h1></div>
+  <span class="pill">Answers only from the guide · always cited</span>
+</header>
+
+<section class="access" aria-label="Your access window">
+  <div class="access-top">
+    <span class="access-title">Your access window</span>
+    <label for="enrolled">Enrolled on <input type="date" id="enrolled"></label>
+  </div>
+  <div class="bar ghost" id="bar">
+    <div class="track"></div><div class="seg main"></div><div class="seg ext"></div>
+    <div class="marker" id="marker" hidden><span>Today</span></div>
+    <div id="ticks"></div>
+  </div>
+  <p class="access-msg empty" id="amsg">Add your enrolment date to see when your access ends, and whether you can still extend.</p>
+</section>
+
+<div class="panes">
+  <main class="chat">
+    <div class="thread" id="thread">
+      <div class="hello" id="hello">
+        <div class="kicker">Try one</div>
+        <h2>What do you want to know?</h2>
+        <ul class="sugg" id="sugg"></ul>
+      </div>
+    </div>
+    <form id="f"><input id="q" maxlength="500" autocomplete="off" placeholder="Ask about quizzes, your certificate, deadlines…" aria-label="Your question"><button id="go">Ask</button></form>
+  </main>
+
+  <aside class="guide" id="guide" aria-label="The course guide">
+    <h3>The course guide</h3>
+    <p class="note">This is everything the assistant knows. Cited sections light up.</p>
+    <div id="secs"></div>
+  </aside>
+</div>
+<footer>If the guide doesn't cover a question, the assistant says so instead of guessing.</footer>
+</div>
+
 <script>
 const $=id=>document.getElementById(id);
-const SUGGEST=["When will I get my certificate?","What if I fail a quiz?","Can I get an extension?","When are office hours?","How much does it cost?"];
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const SUGG=["When will I get my certificate?","What happens if I fail a quiz?","Can I still get an extension?","When are the live office hours?","How much does the course cost?"];
+const DAY=864e5, TOTAL_DAYS=16*7;
 let GUIDE={};
-fetch("/api/guide").then(r=>r.json()).then(g=>GUIDE=g);
-SUGGEST.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=s;b.onclick=()=>{$("q").value=s;ask()};$("chips").appendChild(b)});
-$("f").onsubmit=e=>{e.preventDefault();ask()};
-$("enrolled").onchange=()=>{try{localStorage.setItem("enrolled",$("enrolled").value)}catch(e){};refreshBanner()};
-try{$("enrolled").value=localStorage.getItem("enrolled")||""}catch(e){}
-refreshBanner();
 
-async function post(q){
-  const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,enrolled:$("enrolled").value||null})});
-  return r.json();
+/* ---------- guide pane ---------- */
+fetch("/api/guide").then(r=>r.json()).then(g=>{
+  GUIDE=g;
+  Object.entries(g).forEach(([k,v])=>{
+    const s=el("div","sec");s.id="sec-"+k.slice(1);
+    const h=el("div");h.append(el("span","n",k),el("span","t",v.title));
+    s.append(h,el("p",null,v.text));$("secs").append(s);
+  });
+});
+function highlight(secs){
+  document.querySelectorAll(".sec").forEach(s=>{
+    const hit=secs.includes("§"+s.id.slice(4));
+    s.classList.toggle("hit",hit);s.classList.toggle("dim",secs.length>0&&!hit);
+  });
+  const first=document.getElementById("sec-"+(secs[0]||"").slice(1)), g=$("guide");
+  if(first){   // scroll only the guide pane, never the whole page
+    const top=first.getBoundingClientRect().top-g.getBoundingClientRect().top+g.scrollTop-24;
+    g.scrollTo({top,behavior:"smooth"});
+  }
 }
-async function refreshBanner(){
-  if(!$("enrolled").value){$("banner").hidden=true;return}
-  const d=await post("access");               // banner only; the answer is ignored
-  if(d.banner){$("banner").textContent=d.banner;$("banner").hidden=false}
+
+/* ---------- suggestions ---------- */
+SUGG.forEach(s=>{const li=el("li"),b=el("button",null,s);b.type="button";b.onclick=()=>ask(s);li.append(b);$("sugg").append(li)});
+
+/* ---------- access bar ---------- */
+const fmt=d=>new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+async function drawAccess(){
+  const v=$("enrolled").value, bar=$("bar"), msg=$("amsg");
+  $("ticks").replaceChildren();
+  if(!v){bar.className="bar ghost";$("marker").hidden=true;msg.className="access-msg empty";
+    msg.textContent="Add your enrolment date to see when your access ends, and whether you can still extend.";return}
+  const r=await fetch("/api/access?enrolled="+encodeURIComponent(v));
+  const d=await r.json();
+  if(d.error){msg.className="access-msg empty";msg.textContent=d.error;return}
+  const t0=new Date(d.enrolled).getTime();
+  const pos=x=>Math.max(0,Math.min(1,(new Date(x).getTime()-t0)/DAY/TOTAL_DAYS))*100;
+  bar.className="bar"+(d.nudge?" nudge-bar":"");
+  const m=$("marker");m.hidden=false;m.style.left=pos(d.today)+"%";
+  const tick=(x,label,cls)=>{const t=el("div","tick "+(cls||""));t.style.left=pos(x)+"%";t.append(el("b",null,label),document.createTextNode(fmt(x)));$("ticks").append(t)};
+  tick(d.enrolled,"Enrolled","l");tick(d.access_ends,"Access ends");tick(d.extension_ends,"If extended","r");
+  msg.className="access-msg"+(d.nudge?" nudge":"");
+  msg.textContent=d.message.replace(/\s*\((§\d+)\)/g,"");
 }
-async function ask(){
-  const q=$("q").value.trim(); if(!q)return;
-  $("go").disabled=true;
-  const box=document.createElement("div");box.className="msg";
-  const qe=document.createElement("div");qe.className="q";qe.textContent=q;box.appendChild(qe);
-  const body=document.createElement("div");body.textContent="Looking in the guide…";box.appendChild(body);
-  $("log").prepend(box);
+$("enrolled").onchange=()=>{try{localStorage.setItem("enrolled",$("enrolled").value)}catch(e){}drawAccess()};
+try{$("enrolled").value=localStorage.getItem("enrolled")||""}catch(e){}
+drawAccess();
+
+/* ---------- chat ---------- */
+$("f").onsubmit=e=>{e.preventDefault();ask($("q").value)};
+async function ask(q){
+  q=(q||"").trim();if(!q)return;
+  $("hello").hidden=true;$("go").disabled=true;$("q").value="";
+  const turn=el("div","turn");turn.append(el("p","q",q));
+  const body=el("div");const dots=el("div","dots");dots.append(el("span"),el("span"),el("span"));body.append(dots);
+  turn.append(body);$("thread").append(turn);turn.scrollIntoView({behavior:"smooth",block:"nearest"});
   try{
-    const d=await post(q);
-    if(d.error){body.textContent=d.error;return}
-    box.classList.add(d.covered?"answered":"declined");
-    body.textContent=d.text.replace(/\s*\((§\d+(,\s*§\d+)*)\)\s*$/,"");   // citations shown as tags instead
+    const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q})});
+    const d=await r.json();body.replaceChildren();
+    if(d.error){body.append(el("p","ans",d.error));return}
+    body.append(el("span","badge "+(d.covered?"ok":"no"),d.covered?"From the guide":"Not in the guide"));
+    body.append(el("p","ans",d.text.replace(/\s*\((§\d+(,\s*§\d+)*)\)\s*$/,"")));
     if(d.sections.length){
-      const c=document.createElement("div");c.className="cites";box.appendChild(c);
-      const src=document.createElement("div");src.className="src";src.hidden=true;box.appendChild(src);
-      d.sections.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="cite";b.textContent=s;
-        b.onclick=()=>{src.hidden=!src.hidden;src.textContent=s+": "+(GUIDE[s]||"")};c.appendChild(b)});
+      const c=el("div","cites");c.append("Source:");
+      d.sections.forEach(s=>{const b=el("button","cite",s+(GUIDE[s]?" · "+GUIDE[s].title:""));b.type="button";b.onclick=()=>highlight([s]);c.append(b)});
+      body.append(c);
     }
-  }catch(e){body.textContent="Couldn't reach the assistant. Please try again."}
-  finally{$("go").disabled=false;$("q").value="";$("q").focus()}
+    highlight(d.sections);
+  }catch(e){body.replaceChildren(el("p","ans","Couldn't reach the assistant. Please try again."))}
+  finally{$("go").disabled=false;$("q").focus({preventScroll:true})}
 }
 </script></body></html>

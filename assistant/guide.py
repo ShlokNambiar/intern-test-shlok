@@ -29,3 +29,9 @@ def sentence_units() -> list[tuple[str, str]]:
         parts = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
         units.extend((sec, p.strip()) for p in parts if p.strip())
     return units
+
+
+def load_titles() -> dict[str, str]:
+    """{'§1': 'Course overview', ...}"""
+    return {m.group(1): m.group(2).strip()
+            for m in re.finditer(r"^##\s+(§\d+)\s+(.*)$", load_text(), re.M)}
